@@ -3,7 +3,7 @@
 //
 // Variables (Settings → Variables and Secrets del Worker):
 //   ANTHROPIC_API_KEY  (secreto)  clave de la consola de Anthropic
-//   APP_CODE           (secreto)  código de acceso que se comparte solo con los PPM
+//   APP_CODE           (secreto, opcional)  si existe, la app pide este código; si no existe, no se pide
 //   ALLOWED_ORIGINS    (texto)    origen de la app, ej. https://usuario.github.io
 //   MODEL              (texto, opcional) modelo de Claude; por defecto claude-sonnet-5-5
 
@@ -29,7 +29,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
     if (!okOrigin) return json({ error: 'Origen no autorizado' }, 403);
-    if (!env.APP_CODE || req.headers.get('X-App-Code') !== env.APP_CODE) return json({ error: 'Código de acceso incorrecto' }, 401);
+    if (env.APP_CODE && req.headers.get('X-App-Code') !== env.APP_CODE) return json({ error: 'Código de acceso incorrecto' }, 401);
     if (!env.ANTHROPIC_API_KEY) return json({ error: 'Falta ANTHROPIC_API_KEY en el Worker' }, 500);
 
     let body;

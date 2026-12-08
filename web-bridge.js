@@ -26,8 +26,8 @@
     const url = cfg().proxyUrl;
     const images = [];
     for (const b of (opts && opts.images) || []) images.push({ media_type: b.type || 'image/jpeg', data: await toBase64(b) });
-    let code = localStorage.getItem(CODE_KEY) || askCode();
-    if (!code) { const e = new Error('Falta el código de acceso'); e.code = 'not_granted'; throw e; }
+    // Solo pide código si el servidor lo exige (respuesta 401). Si el Worker no tiene APP_CODE, nunca se pide.
+    let code = localStorage.getItem(CODE_KEY) || '';
     for (let intento = 0; intento < 2; intento++) {
       if (opts && opts.onText) opts.onText('');
       const r = await fetch(url, {
@@ -37,7 +37,7 @@
       });
       if (r.status === 401) {
         localStorage.removeItem(CODE_KEY);
-        code = askCode('Código de acceso incorrecto. Escríbalo de nuevo:');
+        code = askCode(code ? 'Código de acceso incorrecto. Escríbalo de nuevo:' : undefined);
         if (!code) { const e = new Error('Código de acceso incorrecto'); e.code = 'not_granted'; throw e; }
         continue;
       }
