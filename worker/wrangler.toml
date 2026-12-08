@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 # Cambie por la dirección de su GitHub Pages (sin barra final). Varias separadas por coma.
-ALLOWED_ORIGINS = "https://USUARIO.github.io"
+ALLOWED_ORIGINS = "https://chadbravo22.github.io"
 MODEL = "claude-sonnet-5-5"
 
 # Secretos (no van aquí). Créelos con:
