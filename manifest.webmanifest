@@ -1,0 +1,17 @@
+{
+  "name": "MTF UH-60L Check Sheet",
+  "short_name": "MTF UH-60L",
+  "description": "Hoja de chequeo de vuelo de prueba de mantenimiento UH-60A/L con lectura de fotos y PDF.",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEEFEA",
+  "theme_color": "#143E34",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#143E34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MTF UH-60L">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>MTF UH-60L Check Sheet</title>
+<meta name="description" content="Aplicación para diligenciar la hoja de chequeo de vuelo de prueba de mantenimiento (MTF) del helicóptero UH-60L desde el celular o el iPad. Se marca cada ítem, se suben fotos de los instrumentos para que Claude lea los valores, la app calcula autorrotación, HIT y ETF, avisa anomalías y genera el PDF. Diseño con la paleta institucional del Ejército Nacional.">
+<style>
+/* IDENTIDAD: Ejército Nacional de Colombia — paleta del camuflado Camaleón Bicentenario.
+   Verde oscuro domina (barra de mando), rojo institucional solo para la acción principal y las deficiencias,
+   oliva = satisfactorio, arena = líneas y estados neutros, café = texto secundario, menta = progreso.
+   Tipografía institucional: Arial Black para títulos (en negro), Arial para el texto.
+   Motivo: el hexágono del escudo, repetido en las marcas ✓ / X / – y en los títulos de sección. */
+:root{
+  color-scheme:light dark;
+  --verde:#143E34; --oliva:#5E7759; --menta:#89BBA9; --arena:#D0D0B6; --cafe:#6A4E40; --rojo:#AC0000;
+  --bg:light-dark(#EEEFEA,#0C1D18);
+  --card:light-dark(#FFFFFF,#132B24);
+  --ink:light-dark(#000000,#ECEFE6);
+  --mute:light-dark(#6A4E40,#B9C2B2);
+  --line:light-dark(#D0D0B6,#2A463D);
+  --soft:light-dark(#F4F4EC,#183630);
+  --tit:light-dark(#000000,#FFFFFF);
+  --ok:light-dark(#5E7759,#7E9A78);
+  --amb:#D9A400; --ambbg:light-dark(#FFF4CC,#3A3010);
+  --redbg:light-dark(#FBE6E6,#3D1414);
+  --hex:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Arial Black","Arial Bold",Arial,sans-serif;font-weight:900;letter-spacing:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:9px 10px;min-height:44px;width:100%}
+input:hover,select:hover,textarea:hover{border-color:var(--oliva)}
+input:focus,select:focus,textarea:focus{border-color:var(--verde);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--menta) 55%,transparent)}
+input:disabled{opacity:.4;background:var(--soft)}
+:focus-visible{outline:3px solid var(--menta);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- barra de mando ---- */
+.top{background:var(--verde);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,12px) 2px}
+.navbar{position:sticky;top:0;z-index:5;background:var(--verde);border-bottom:3px solid var(--rojo);padding:0 max(4vw,12px)}
+.brand{display:flex;align-items:center;gap:12px;flex:1 1 280px}
+.acts-top{display:flex;gap:8px;flex:0 1 auto}
+.top .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crest{width:50px;height:50px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px #0006)}
+.top h1{margin:0;font-size:22px;line-height:1.05;flex:1 1 0;color:#fff}
+.top h1 small{display:block;font:400 13px Arial,sans-serif;color:var(--arena);margin-top:3px}
+.btn{min-height:44px;padding:9px 16px;border-radius:4px;border:1px solid transparent;background:var(--verde);color:#fff;font:700 15px Arial,sans-serif;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--oliva)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{background:var(--soft)}
+.top .btn,.navbar .btn{background:var(--rojo);color:#fff}
+.top .btn:hover{background:#8E0000}
+.top .btn.ghost{background:transparent;color:#fff;border-color:#ffffff55}
+.top .btn.ghost:hover{background:#ffffff14}
+.chips{display:flex;gap:2px;overflow-x:auto;padding:8px max(4vw,12px) 0;scrollbar-width:none;margin:0 calc(-1 * max(4vw,12px))}
+.chip{flex:none;min-height:42px;padding:8px 14px;border:0;border-radius:4px 4px 0 0;background:transparent;color:#DDE6E0;font:700 14px Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.chip:hover{background:#ffffff12;color:#fff}
+.chip[aria-current=true]{background:var(--bg);color:light-dark(#143E34,#fff)}
+.chip .n{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:9px;background:var(--amb);color:#000;font-size:12px}
+.prog{height:4px;background:#ffffff1f;margin:0 calc(-1 * max(4vw,12px))}.prog i{display:block;height:100%;background:var(--menta);width:0;transition:width .3s}
+main{max-width:980px;margin:0 auto;padding:18px max(4vw,12px) 40px}
+.foot{max-width:980px;margin:0 auto 28px;padding:0 max(4vw,12px);display:flex;align-items:center;gap:12px;color:var(--rojo);font:900 12px "Arial Black",Arial,sans-serif;letter-spacing:.08em}
+.foot::before,.foot::after{content:"";flex:1;height:2px;background:var(--rojo)}
+
+/* ---- secciones ---- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:16px;box-shadow:0 1px 0 var(--line)}
+.card h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:22px;line-height:1.1;color:var(--tit);text-transform:uppercase}
+.card h2::before{content:"";width:18px;height:16px;flex:none;background:var(--rojo);clip-path:var(--hex)}
+h3{font-size:16px;color:var(--tit);margin:8px 0}
+.lead{margin:0 0 14px;color:var(--mute);font-size:15px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--mute)}
+label.f b{color:var(--ink);font-weight:700;font-size:14px}
+.calc{display:block;padding:10px 12px;border-radius:4px;background:var(--soft);border:1px solid var(--line);min-height:44px}
+.calc b{font-size:18px;color:var(--verde)}
+@media (prefers-color-scheme:dark){.calc b{color:var(--menta)}}
+.det{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+
+/* ---- ítems ---- */
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.it:first-of-type{border-top:0}
+.it.s1{padding-left:18px;margin-left:6px;border-left:2px solid var(--line)}.it.s2{padding-left:34px;margin-left:6px;border-left:2px solid var(--line)}
+.it .lb{font-weight:400}.it .lb .n{font-weight:700;color:var(--cafe);margin-right:6px}
+@media (prefers-color-scheme:dark){.it .lb .n{color:var(--arena)}}
+.it .lb small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.it .vals{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.it .vals label{flex:1 1 130px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.it .vals input{flex:1}
+.it.hd .lb{font-weight:700}
+
+/* marcas hexagonales — vidrio estilo iOS 17: borde luminoso, brillo superior, relleno translúcido y sombra suave */
+.seg{display:inline-flex;gap:4px;filter:drop-shadow(0 1px 1px rgba(20,62,52,.22)) drop-shadow(0 6px 10px rgba(20,62,52,.14))}
+.seg button{--fill:color-mix(in srgb,var(--arena) 30%,rgba(255,255,255,.55));--glyph:var(--mute);
+  position:relative;isolation:isolate;width:54px;height:48px;border:0;clip-path:var(--hex);cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(255,255,255,.55) 45%,rgba(208,208,182,.55) 100%);
+  -webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+  font:900 19px "Arial Black",Arial,sans-serif;color:var(--glyph);transition:transform .12s,color .12s}
+.seg button::before{content:"";position:absolute;inset:1.5px 2px;z-index:-1;clip-path:var(--hex);
+  background:linear-gradient(180deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,.08) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.10) 100%),var(--fill)}
+.seg button:hover{--glyph:var(--verde);--fill:color-mix(in srgb,var(--arena) 55%,rgba(255,255,255,.4))}
+.seg button:active{transform:scale(.94)}
+.seg button:focus-visible{outline:0;--fill:color-mix(in srgb,var(--menta) 75%,white);--glyph:#000}
+.seg button[aria-pressed=true]{--glyph:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.seg button[aria-pressed=true][data-v="-"]{--fill:color-mix(in srgb,var(--arena) 92%,var(--verde));--glyph:var(--verde);text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.seg button[aria-pressed=true][data-v=ok]{--fill:linear-gradient(180deg,#6F8A69,var(--oliva) 60%,#536A4F)}
+.seg button[aria-pressed=true][data-v=x]{--fill:linear-gradient(180deg,#C21717,var(--rojo) 60%,#960000)}
+@media (prefers-color-scheme:dark){
+  .seg button{--fill:rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 60%,rgba(137,187,169,.16))}
+  .seg button:hover{--fill:rgba(255,255,255,.14);--glyph:#fff}
+}
+/* el mismo vidrio en el hexágono de los títulos y en el escudo */
+.card h2::before{width:20px;height:18px;background:linear-gradient(180deg,rgba(255,255,255,.4) 0%,rgba(255,255,255,0) 60%),linear-gradient(180deg,#C21717,var(--rojo) 60%,#960000);filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.crest{filter:drop-shadow(0 0 0 rgba(0,0,0,0)) drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.crestwrap{position:relative;flex:none;line-height:0}
+.crestwrap::after{content:"";position:absolute;inset:0;clip-path:var(--hex);pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,.06) 45%,rgba(255,255,255,0) 70%)}
+.note{grid-column:1/-1;border-color:var(--rojo)}
+
+/* anomalías */
+.warn input,.warn .calc{background:var(--ambbg);border-color:var(--amb)}
+.wmsg{grid-column:1/-1;font-size:14px;padding:8px 12px;background:var(--ambbg);border:1px solid var(--amb);border-radius:4px}
+.ill input{background:var(--redbg);border-color:var(--rojo)}
+.rmsg{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--rojo)}
+.conf{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;font-size:14px;align-items:center}
+.conf button{min-height:38px;border-radius:4px;border:1px solid var(--line);background:transparent;padding:4px 12px;cursor:pointer}
+.conf button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#fff}
+
+/* tablas */
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:middle}
+table.t th{background:var(--verde);color:#fff;font:700 14px Arial,sans-serif}
+table.t th:first-child{border-radius:4px 0 0 0}table.t th:last-child{border-radius:0 4px 0 0}
+table.t tbody tr:nth-child(even) td{background:var(--soft)}
+table.t input{min-width:70px}
+.scroll{overflow-x:auto}
+
+.steps{list-style:none;counter-reset:st;margin:12px 0 0;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--soft)}
+.steps li{counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:10px 12px;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(st);grid-row:span 2;align-self:start;width:22px;height:20px;display:grid;place-items:center;font:700 12px Arial,sans-serif;color:#fff;background:var(--verde);clip-path:var(--hex)}
+.steps li span{font-weight:700;font-size:14px}
+.steps li b{font-size:18px;color:var(--verde);text-align:right}
+.steps li small{grid-column:2/-1;font-size:13px;color:var(--mute)}
+.steps.atf li::before{content:"Σ"}
+.steps.warn{border-color:var(--amb);background:var(--ambbg)}
+@media (prefers-color-scheme:dark){.steps li b{color:var(--menta)}}
+/* fotos */
+.photo{border:1px solid var(--menta);border-radius:6px;padding:14px;margin:0 0 16px;background:color-mix(in srgb,var(--menta) 14%,var(--card))}
+.photo h3{margin:0 0 6px;font-size:17px}
+.photo .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.photo .row>*{flex:1 1 200px}
+.photo input[type=file]{padding:7px;background:var(--card)}
+.status{font-size:14px;color:var(--mute);margin-top:8px;min-height:20px}
+.mom{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.mom b{font-size:15px}.mom .kv{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute)}
+.mom .kv span b{color:var(--ink)}
+
+/* alertas y diálogo */
+.alerts{padding:0;margin:0}
+.alerts li{margin:0 0 8px;padding:10px 12px;border:1px solid var(--amb);background:var(--ambbg);border-radius:4px;list-style:none}
+.alerts li small{display:block;color:var(--mute);margin-top:2px}
+.dlg{position:fixed;inset:0;background:#0C1D18B3;display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+.dlg.open{display:flex}
+.dlg .box{background:var(--card);color:var(--ink);border-radius:6px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:20px;border-top:6px solid var(--verde)}
+.dlg h2{margin:0 0 10px;font-size:21px;color:var(--tit);text-transform:uppercase}
+.dlg ul{padding-left:18px;font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+iframe.pv{width:100%;height:60vh;border:1px solid var(--line);border-radius:4px;margin-top:10px}
+@media(max-width:600px){.top h1{font-size:18px}.crest{width:42px;height:42px}.card{padding:14px}.card h2{font-size:19px}.it{grid-template-columns:minmax(0,1fr)}.seg{justify-self:start}.acts-top{flex:1 1 100%}.acts-top .btn{flex:1 1 auto;min-height:42px;padding:8px 10px;font-size:14px}.top h1 small{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div class="brand"><span class="crestwrap"><img class="crest" src="escudo.png" alt="Escudo del Ejército Nacional"></span><h1>MTF UH-60L Check Sheet<small id="sum">Nueva hoja</small></h1></div>
+    <div class="acts-top"><button class="btn ghost" id="bNew" type="button">Nuevo vuelo</button>
+    <button class="btn" id="bPdf" type="button">Validar y generar PDF</button></div>
+  </div>
+</header>
+<div class="navbar">
+  <nav class="chips" id="chips" aria-label="Secciones"></nav>
+  <div class="prog"><i id="prog"></i></div>
+</div>
+
+<main id="main"></main>
+
+<footer class="foot" aria-hidden="true">EJÉRCITO NACIONAL</footer>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
+
+<script src="config.js"></script>
+<script src="web-bridge.js"></script>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="overlay.js"></script>
+<script src="pdf-lib.min.js"></script>
+<script>
+{
+const { SECTIONS, ITEMS, TB_REG, VIB, CTX, MOMENTS, evaluate, buildPDF, num, fmt } = MTF;
+const KEY = 'mtf-uh60l-v1';
+const AC = ['EJC2100','EJC2101','EJC2102','EJC2103','EJC2104','EJC2105','EJC2106','EJC2107','EJC2108','EJC2109','EJC2110','EJC2135','EJC2136','EJC2137','EJC2138','EJC2139','EJC2140','EJC2141','EJC2142','EJC2144','EJC2145','EJC2146','EJC2147','EJC2149','EJC2150','EJC2151','EJC2155','EJC2156','EJC2157','EJC2159','EJC2161','EJC2162','EJC2165','EJC2168','EJC2169','EJC2170','EJC2171','EJC2172','EJC2173','EJC2174','EJC2176','EJC2177','EJC2179','EJC2180','EJC2181','EJC2182','EJC2183','EJC2184','EJC2186','EJC2187'];
+const PURP = { GMTF: ['Por término inspección 120 horas','Por término inspección PMI I','Por término inspección PMI II','Aeronave nueva','Recepción de aeronave','Otro'],
+  LMTF: ['Cambio de motor','Cambio de componente de controles de vuelo','Cambio de componentes del rotor principal o de cola','Track & Balance','Después de una inspección fase/PMI','Otro'] };
+const UNITS = ['DAVAA','COMAV','BRIAV32','BRIAV33','BRIAV34','BAMAV2','BAOEA','BAAV2'];
+const GRADES = ['CT','MY','TC','CR','TO'];
+const MES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + MES[d.getMonth()] + d.getFullYear(); };
+const blank = () => ({ h: { date: today(), ptype: 'GMTF' }, m: {}, v: {}, note: {}, rem: {}, moments: [], ill: {}, conf: {}, firstFuel: '' });
+let S; try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
+S = Object.assign(blank(), S);
+let E = evaluate(S), cur = 'hdr';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const VIEWS = [['hdr','Encabezado'],['prior','Prior'],['bse','Before Start'],['se','Starting'],['ru','Run-Up'],['taxi','Taxi'],['hover','Hover'],['tko','Takeoff/Climb'],['cr','Cruise'],['sd','Shutdown'],['p2','Pág. 2'],['rem','Remarks'],['al','Alertas']];
+const SEC_OF_VIEW = { tko: ['bt','at','cl'] };
+
+/* ---------- render ---------- */
+function chips() {
+  const nw = E.warn.length;
+  document.getElementById('chips').innerHTML = VIEWS.map(([id, t]) =>
+    `<button class="chip" type="button" data-v="${id}" aria-current="${id === cur}">${esc(t)}${id === 'al' && nw ? `<span class="n">${nw}</span>` : ''}</button>`).join('');
+  const all = Object.values(ITEMS).filter(i => !i.dual && SECTIONS.find(s => s.id === i.sec).id !== 'eco');
+  const done = all.filter(i => S.m[i.id] && S.m[i.id] !== '-').length;
+  document.getElementById('prog').style.width = Math.round(done / all.length * 100) + '%';
+  const h = S.h; document.getElementById('sum').textContent = [h.aircraft || 'Sin aeronave', h.date, h.ptype, `${done}/${all.length} ítems marcados`].filter(Boolean).join(' · ');
+}
+function seg(id, m) {
+  m = m || '-';
+  return `<span class="seg" role="group" aria-label="Marca">${[['-', '–'], ['ok', '✓'], ['x', 'X']].map(([v, t]) =>
+    `<button type="button" data-mark="${esc(id)}" data-v="${v}" aria-pressed="${m === v}">${t}</button>`).join('')}</span>`;
+}
+function fieldInput(f, it) {
+  const calcVal = E.calc[f.k];
+  if (it && it.calc) {
+    const det = f.k === 'c1tnr' ? E.calc.c1tnrDet : '';
+    return `<label><span class="calc"><b>${calcVal === null || calcVal === undefined ? '—' : esc(fmt(calcVal, f.k === 'c1tnr' ? 1 : 0))}</b> ${esc(f.u)}<span class="det">${esc(det)}</span></span></label>`;
+  }
+  const dis = it && S.m[it.id] !== 'ok' ? 'disabled' : '';
+  const cls = (E.fieldWarn[f.k] ? 'warn' : '') + (S.ill[f.k] ? ' ill' : '');
+  return `<label class="${cls}"><input inputmode="decimal" data-k="${esc(f.k)}" value="${esc(S.v[f.k] ?? '')}" ${dis} aria-label="${esc((it ? it.t : '') + ' ' + f.u)}"> ${esc(['#1', '#2'].includes(f.u) ? f.u : f.u)}</label>`;
+}
+function extras(keys) {
+  return keys.map(k => [
+    E.fieldWarn[k] ? `<div class="wmsg">⚠ ${esc(E.fieldWarn[k])}</div>` : '',
+    S.ill[k] ? `<div class="rmsg">DATO NO LEGIBLE</div>` : '',
+    S.conf[k] ? `<div class="conf">Fotos no coinciden: ${[S.conf[k].a, S.conf[k].b].map((x, i) => `<button type="button" data-conf="${esc(k)}" data-val="${esc(x)}" aria-pressed="${String(+S.v[k] === +x)}">Foto ${i + 1}: ${esc(fmt(x, 1))}</button>`).join('')}</div>` : ''
+  ].join('')).join('');
+}
+function itemHTML(it) {
+  const m = S.m[it.id] || '-';
+  let vals = '';
+  if (it.grid) {
+    vals = `<div class="vals scroll"><table class="t"><thead><tr><th>Parámetro</th><th>ENG1</th><th>ENG2</th></tr></thead><tbody>${it.grid.map(g =>
+      `<tr><td>${esc(g[1])} <small>(${esc(g[2])})</small></td>${(['xt', 'xp'].includes(g[0]) ? ['1'] : ['1', '2']).map(e => { const k = 'tx_' + g[0] + e; return `<td ${['xt', 'xp'].includes(g[0]) ? 'colspan="2"' : ''} class="${S.ill[k] ? 'ill' : ''}"><input inputmode="decimal" data-k="${k}" value="${esc(S.v[k] ?? '')}" aria-label="${esc(g[1] + ' ENG' + e)}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  } else if (it.f.length) vals = `<div class="vals">${it.f.map(f => fieldInput(f, it)).join('')}</div>`;
+  return `<div class="it s${it.sub || 0}${it.hdr ? ' hd' : ''}" id="it-${esc(it.id)}">
+    <div class="lb"><span class="n">${esc(it.n)}</span>${esc(it.t)}${it.h ? `<small>${esc(it.h)}</small>` : ''}</div>${seg(it.id, m)}
+    ${vals}${extras(it.f.map(f => f.k).concat(it.grid ? it.grid.flatMap(g => ['tx_' + g[0] + '1', 'tx_' + g[0] + '2']) : []))}
+    ${m === 'x' ? `<textarea class="note" rows="2" data-note="${esc(it.id)}" placeholder="Describa la deficiencia (obligatorio, pasa a REMARKS)">${esc(S.note[it.id] || '')}</textarea>` : ''}
+  </div>`;
+}
+function photoHTML(secId) {
+  const ms = MOMENTS[secId]; if (!ms) return '';
+  const done = S.moments.filter(m => m.sec === secId);
+  return `<div class="photo"><h3>Fotos CDU / PDU</h3>
+    <p class="lead">Elija el momento y suba hasta 2 fotos (una cerca de la CDU y otra abierta con la PDU). Claude lee los valores, los ubica y marca ✓.</p>
+    <div class="row"><label class="f"><b>Momento</b><select data-mom="${secId}">${ms.map(m => `<option value="${m.id}">${esc(m.t)}</option>`).join('')}</select></label>
+    <label class="f"><b>Fotos (máx. 2)</b><input type="file" accept="image/*" multiple data-files="${secId}"></label>
+    <button class="btn" type="button" data-read="${secId}">Leer fotos</button></div>
+    <div class="status" id="st-${secId}"></div>
+    ${done.map(m => `<div class="mom"><b>${esc(m.t)}</b> <small>${esc(m.time || '')}</small><div class="kv">${Object.entries(m.ctx).filter(([, x]) => x !== null && x !== undefined).map(([k, x]) => `<span>${esc((CTX[k] || k).split(' (')[0])}: <b>${esc(x === 'ILEGIBLE' ? 'no legible' : fmt(x, 1))}</b></span>`).join('')}</div>
+      <button class="btn ghost" type="button" data-delmom="${esc(m.uid)}" style="margin-top:6px">Quitar lectura</button></div>`).join('')}
+  </div>`;
+}
+function secCard(sec) {
+  return `<section class="card"><h2>${esc(sec.t)}</h2>${sec.photo ? photoHTML(sec.id) : ''}${sec.items.map(itemHTML).join('')}</section>`;
+}
+function hdrView() {
+  const h = S.h, opt = (arr, v) => arr.map(a => `<option ${a === v ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  const acSel = h._other ? 'Otra' : (AC.includes(h.aircraft) ? h.aircraft : (h.aircraft ? 'Otra' : ''));
+  return `<section class="card"><h2>Encabezado</h2><p class="lead">Datos de la aeronave, del PPM y del campo.</p><div class="grid">
+    <label class="f"><b>Aircraft</b><select data-h="acsel"><option value="">—</option>${opt(AC, acSel)}<option ${acSel === 'Otra' ? 'selected' : ''}>Otra</option></select></label>
+    ${acSel === 'Otra' ? `<label class="f"><b>Matrícula (otra)</b><input data-h="aircraft" value="${esc(h.aircraft || '')}"></label>` : ''}
+    <label class="f"><b>Hours</b><input inputmode="decimal" data-h="hours" value="${esc(h.hours || '')}" placeholder="4523,4"></label>
+    <label class="f"><b>Tipo</b><select data-h="ptype">${opt(['GMTF', 'LMTF'], h.ptype)}</select></label>
+    <label class="f"><b>Purpose</b><select data-h="purpose"><option value="">—</option>${opt(PURP[h.ptype || 'GMTF'], h.purpose)}</select></label>
+    ${h.purpose === 'Otro' ? `<label class="f"><b>Purpose (otro)</b><input data-h="pother" value="${esc(h.pother || '')}"></label>` : ''}
+    <label class="f"><b>Grado PPM</b><select data-h="grade"><option value="">—</option>${opt(GRADES, h.grade)}</select></label>
+    <label class="f"><b>Apellidos y nombres PPM</b><input data-h="name" value="${esc(h.name || '')}" autocomplete="name"></label>
+    <label class="f"><b>Unidad</b><select data-h="unit"><option value="">—</option>${opt(UNITS, h.unit)}</select></label>
+    <label class="f"><b>Ramp WGT (lb)</b><input inputmode="numeric" data-h="ramp" value="${esc(h.ramp || '')}"></label>
+    <label class="f"><b>FAT (°C)</b><input inputmode="decimal" data-h="fat" value="${esc(h.fat ?? '')}"></label>
+    <label class="f"><b>PA campo (ft)</b><input inputmode="numeric" data-h="pa" value="${esc(h.pa || '')}"></label>
+    <label class="f"><b>DA (ft, calculada)</b><span class="calc"><b>${E.calc.hdrDA === null ? '—' : esc(fmt(E.calc.hdrDA))}</b><span class="det">PA + 120 × (FAT − ISA)</span></span></label>
+    <label class="f"><b>Date</b><input data-h="date" value="${esc(h.date || '')}" placeholder="08DIC2026"></label>
+    <label class="f"><b>CG</b>${seg('cg', S.m.cg)}</label>
+  </div></section>`;
+}
+function p2View() {
+  const v = S.v, c = E.calc, inp = (k, ph, mode) => `<input inputmode="${mode || 'decimal'}" data-k="${k}" value="${esc(v[k] ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} class="${E.fieldWarn[k] ? 'warn' : ''}" aria-label="${esc(k)}">`;
+  const eco = SECTIONS.find(s => s.id === 'eco');
+  const lastOpts = k => `<select data-k="${k}"><option value="">—</option>${Array.from({ length: 12 }, (_, i) => (1 - i / 100).toFixed(2)).map(x => `<option ${v[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  const w = keys => keys.map(k => E.fieldWarn[k] ? `<div class="wmsg">⚠ ${esc(E.fieldWarn[k])}</div>` : '').join('');
+  return `<section class="card"><h2>Engine Check Out Procedures</h2><p class="lead">Abiertas para ambos motores; marque solo las que se ejecutaron.</p>
+    <div class="scroll"><table class="t"><thead><tr><th>Procedimiento</th><th>#1</th><th>#2</th></tr></thead><tbody>${eco.items.map(it => `<tr><td>${esc(it.t)}${['1', '2'].map(e => S.m[it.id + '_' + e] === 'x' ? `<textarea rows="2" data-note="${it.id}_${e}" placeholder="Deficiencia motor #${e}">${esc(S.note[it.id + '_' + e] || '')}</textarea>` : '').join('')}</td><td>${seg(it.id + '_1', S.m[it.id + '_1'])}</td><td>${seg(it.id + '_2', S.m[it.id + '_2'])}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card"><h2>Main Rotor Track and Balance</h2><p class="lead">Captura pendiente de definir con el procedimiento del equipo de balanceo; por ahora a mano. Límites: Gnd Bal 0,2 · A+B 0,25 · A−B 0,2 ips.</p>
+    <div class="scroll"><table class="t"><thead><tr><th>Regime</th><th>A+B ips</th><th>A−B ips</th><th>Trk Sprd mm</th></tr></thead><tbody>${TB_REG.map((r, i) => `<tr><td>${esc(r)}</td><td>${inp('tb_ab' + i)}</td><td>${inp('tb_amb' + i)}</td><td>${inp('tb_trk' + i)}</td></tr>`).join('')}</tbody></table></div>${w(TB_REG.flatMap((r, i) => ['tb_ab' + i, 'tb_amb' + i]))}</section>
+  <section class="card"><h2>Vibration Data</h2><div class="grid">${VIB.map(([k, t]) => `<label class="f"><b>${esc(t)}</b>${inp(k, 'ips')}</label>`).join('')}</div>${w(VIB.map(x => x[0]))}</section>
+  <section class="card"><h2>IVHMS HIT Baseline</h2><p class="lead">60 % TRQ en el motor chequeado. Table TGT se interpola de la Fig. 5.</p><div class="grid">${['1', '2'].map(e => `<div><h3 class="cond">Motor #${e}</h3>
+    <label class="f"><b>SN GE-E-</b>${inp('hit_sn' + e, '', 'text')}</label><label class="f"><b>PA (ft)</b>${inp('hit_pa' + e)}</label><label class="f"><b>OAT (°C)</b>${inp('hit_oat' + e)}</label><label class="f"><b>IAS (kt)</b>${inp('hit_ias' + e)}</label>
+    ${[1, 2, 3].map(i => `<label class="f"><b>${['1st', '2nd', '3rd'][i - 1]} Read (°C)</b>${inp(`hit_r${i}_${e}`)}</label>`).join('')}
+    <div class="calc">Table <b>${c['hit_tab' + e] ?? '—'}</b> °C · Margin <b>${c['hit_m' + e] ?? '—'}</b> °C<br>Acceptance: +20 → <b>${c['hit_p' + e] ?? '—'}</b> · −20 → <b>${c['hit_n' + e] ?? '—'}</b><span class="det">${esc(c['hit_tabDet' + e] || '')}</span></div></div>`).join('')}</div></section>
+  <section class="card"><h2>Maximum Power Data</h2><p class="lead">Se hallan TTV, STR, ETF y ATF con PA y FAT del Maximum Power Check (Cruise 3). Puede digitarlos aquí; es el mismo dato de Cruise 3.</p>
+    <div class="grid"><label class="f"><b>PA (ft) — Cruise 3a</b>${inp('c3pa', '', 'numeric')}</label><label class="f"><b>FAT (°C) — Cruise 3b</b>${inp('c3fat', '', 'decimal')}</label>
+    <div class="calc"><span class="det" style="margin:0">TTV · Fig. 12</span><b>${c.ttv === null || c.ttv === undefined ? '—' : esc(fmt(c.ttv, 1)) + ' %'}</b><span class="det">${c.ttv ? esc(c.ttvDet) : 'Falta PA y/o FAT: sin TTV no se puede hallar STR, ETF ni ATF.'}</span></div></div>
+    <div class="grid" style="margin-top:14px">${['1', '2'].map(e => `<div><h3>Motor #${e}</h3>
+    <label class="f"><b>SN GE-E-</b>${inp('mp_sn' + e, '', 'text')}</label><label class="f"><b>Hours</b>${inp('mp_hr' + e)}</label>
+    <label class="f"><b>TRQobs (%)</b>${inp('mp_trq' + e)}</label><label class="f"><b>TSF</b>${inp('mp_tsf' + e, '1.000')}</label>
+    ${num(v.c3fat) !== null && num(v.c3fat) <= -14 ? `<label class="f"><b>TGTref Fig. 7 (°C)</b>${inp('mp_tgtref' + e)}</label><label class="f"><b>TGT indicada (°C)</b>${inp('mp_tgt' + e)}</label>` : ''}
+    <label class="f"><b>Último ETF registrado</b>${lastOpts('mp_last' + e)}</label>
+    ${mpSteps(e)}${w(['mp_etf' + e, 'mp_tgtref' + e])}</div>`).join('')}</div>
+    <ol class="steps atf"><li><span>ATF = promedio de los dos ETF</span><b>${c.atf === undefined ? '—' : esc(fmt(c.atf, 2))}</b><small>${c.atf === undefined ? 'Se calcula cuando ambos motores tienen ETF.' : esc(c.atfDet) + (c.atf >= 0.9 ? ' · cumple (≥ 0,90)' : ' · NO cumple (mín. 0,90)')}</small></li></ol>${w(['mp_atf'])}</section>`;
+  function mpSteps(e) {
+    const adj = c['mp_adj' + e], str = c['mp_str' + e], etf = c['mp_etf' + e], last = num(v['mp_last' + e]);
+    const st = (t, val, det, cls) => `<li class="${cls || ''}"><span>${t}</span><b>${val === undefined || val === null ? '—' : val}</b><small>${det}</small></li>`;
+    const ok = etf === undefined ? '' : etf >= 0.85 ? 'cumple (≥ 0,85)' : 'NO cumple (mín. 0,85) → Troubleshooting WP 0075';
+    const drop = etf !== undefined && last !== null ? ` · Variación vs. último ${fmt(last, 2)}: ${fmt(last - etf, 2)} ${last - etf > 0.05 ? '(> 0,05 → Troubleshooting WP 0075)' : '(≤ 0,05, aceptable)'}` : '';
+    return `<ol class="steps ${E.fieldWarn['mp_etf' + e] ? 'warn' : ''}">
+      ${st('TRQadj = TRQobs × TSF', adj !== undefined ? esc(fmt(adj, 1)) + ' %' : null, adj !== undefined ? esc(c['mp_adjDet' + e]) : 'Digite TRQobs y TSF.')}
+      ${st('TTV (Fig. 12, con PA y FAT)', c.ttv ? esc(fmt(c.ttv, 1)) + ' %' : null, c.ttv ? 'Interpolado arriba' : 'Falta PA y/o FAT.')}
+      ${st('STR = TRQadj ÷ TTV', str !== undefined ? esc(fmt(str, 3)) : null, str !== undefined ? esc(c['mp_strDet' + e]) : 'Requiere TRQadj y TTV.')}
+      ${st('ETF = 1 − (1 − STR) ÷ k(FAT)', etf !== undefined ? esc(fmt(etf, 2)) : null, etf !== undefined ? esc(c['mp_etfDet' + e]) + ' · ' + ok + esc(drop) : 'Requiere STR y FAT.')}
+    </ol>`;
+  }
+}
+function remView() {
+  const blocks = [['p1l', 'Pág. 1 izquierda (Prior, Before Start)', ['prior', 'bse']], ['p1r', 'Pág. 1 derecha (Starting a Climb)', ['se', 'ru', 'taxi', 'hover', 'bt', 'at', 'cl']], ['p2l', 'Pág. 2 izquierda (Cruise, Shutdown)', ['cr', 'sd']], ['p2r', 'Pág. 2 derecha (Engine Check Out)', ['eco']]];
+  return `<section class="card"><h2>Remarks</h2><p class="lead">Las deficiencias (X) se agregan solas; aquí puede escribir notas libres.</p>${blocks.map(([k, t, secs]) => {
+    const auto = secs.flatMap(id => SECTIONS.find(s => s.id === id).items.flatMap(it => it.dual ? ['1', '2'].filter(e => S.m[it.id + '_' + e] === 'x').map(e => `Eng #${e} ${it.t}: ${S.note[it.id + '_' + e] || '(sin nota)'}`) : (S.m[it.id] === 'x' ? [`${it.n} ${it.t}: ${S.note[it.id] || '(sin nota)'}`] : [])));
+    return `<label class="f" style="margin-bottom:12px"><b>${esc(t)}</b>${auto.length ? `<span class="calc">${auto.map(esc).join('<br>')}</span>` : ''}<textarea rows="3" data-rem="${k}">${esc(S.rem[k] || '')}</textarea></label>`;
+  }).join('')}<p class="lead">Firma: <b>${esc([S.h.grade, (S.h.name || '').toUpperCase()].filter(Boolean).join(' ') || '—')}</b> (sale del encabezado).</p></section>`;
+}
+function alView() {
+  return `<section class="card"><h2>Alertas (${E.warn.length})</h2><p class="lead">Valores fuera de límite según TM 1-1520-237-10 Cap. 5, MTF y Quick Reference. La marca ✓/X la decide el PPM. Si el límite exige anotación, registre en DA Form 2408-13-1.</p>
+    ${E.warn.length ? `<ul class="alerts">${E.warn.map(w => `<li>${esc(w.msg)}<small>${esc(w.ref)}</small></li>`).join('')}</ul>` : '<p>Sin anomalías.</p>'}</section>`;
+}
+function render() {
+  E = evaluate(S); chips();
+  const m = document.getElementById('main');
+  let html = '';
+  if (cur === 'hdr') html = hdrView();
+  else if (cur === 'p2') html = p2View();
+  else if (cur === 'rem') html = remView();
+  else if (cur === 'al') html = alView();
+  else (SEC_OF_VIEW[cur] || [cur]).forEach(id => html += secCard(SECTIONS.find(s => s.id === id)));
+  if (cur === 'cr') html = html.replace('<h2>CRUISE</h2>', `<h2>CRUISE</h2><label class="f" style="margin:6px 0 12px"><b>Combustible de la primera foto (lb) — para Zero Fuel Weight</b><input inputmode="numeric" data-ff="1" value="${esc(S.firstFuel || '')}"></label>`);
+  m.innerHTML = html;
+}
+function softRender(keepFocus) {
+  const a = document.activeElement, sel = a && a.dataset ? Object.entries(a.dataset)[0] : null, pos = a && a.selectionStart;
+  render(); save();
+  if (keepFocus && sel) { const el = document.querySelector(`[data-${sel[0]}="${CSS.escape(sel[1])}"]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+}
+
+/* ---------- eventos ---------- */
+document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; cur = b.dataset.v; render(); window.scrollTo(0, 0); });
+document.addEventListener('click', e => {
+  const mb = e.target.closest('[data-mark]');
+  if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v !== 'ok') { const it = ITEMS[id]; if (it) it.f.forEach(f => { delete S.v[f.k]; delete S.ill[f.k]; delete S.conf[f.k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
+  const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; softRender(); return; }
+  const rd = e.target.closest('[data-read]'); if (rd) { readPhotos(rd.dataset.read); return; }
+  const dm = e.target.closest('[data-delmom]'); if (dm) { S.moments = S.moments.filter(m => m.uid !== dm.dataset.delmom); softRender(); return; }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.k && t.tagName === 'INPUT') { S.v[t.dataset.k] = t.value.replace(',', '.'); delete S.ill[t.dataset.k]; delete S.conf[t.dataset.k]; save(); }
+  else if (t.dataset.h && t.tagName === 'INPUT') { S.h[t.dataset.h] = t.value; save(); }
+  else if (t.dataset.note) { S.note[t.dataset.note] = t.value; save(); }
+  else if (t.dataset.rem) { S.rem[t.dataset.rem] = t.value; save(); }
+  else if (t.dataset.ff) { S.firstFuel = t.value; save(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.tagName === 'SELECT' && t.dataset.h) {
+    const k = t.dataset.h;
+    if (k === 'acsel') { S.h._other = t.value === 'Otra'; S.h.aircraft = S.h._other ? '' : t.value; }
+    else S.h[k] = t.value;
+    if (k === 'ptype') S.h.purpose = '';
+    softRender();
+  } else if (t.tagName === 'SELECT' && t.dataset.k) { S.v[t.dataset.k] = t.value; softRender(); }
+  else if (t.tagName === 'INPUT' && (t.dataset.k || t.dataset.h || t.dataset.ff)) softRender();
+  else if (t.dataset.files && t.files.length > 2) { t.value = ''; status(t.dataset.files, 'Máximo 2 fotos por momento.'); }
+});
+function status(sec, msg) { const el = document.getElementById('st-' + sec); if (el) el.textContent = msg; }
+
+/* ---------- lectura de fotos con Claude ---------- */
+async function shrink(file) {
+  const bmp = await createImageBitmap(file); const s = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+}
+const GRID_CTX = { rpm: ['np1', 'np2'], xt: ['xt', 'xt'], xp: ['xp', 'xp'], ot: ['ot1', 'ot2'], op: ['op1', 'op2'], tgt: ['tgt1', 'tgt2'], ng: ['ng1', 'ng2'], trq: ['trq1', 'trq2'] };
+async function readPhotos(secId) {
+  const fi = document.querySelector(`[data-files="${secId}"]`), ms = document.querySelector(`[data-mom="${secId}"]`);
+  const files = [...(fi.files || [])].slice(0, 2);
+  if (!files.length) { status(secId, 'Seleccione 1 o 2 fotos.'); return; }
+  const mom = MOMENTS[secId].find(m => m.id === ms.value);
+  const sample = await claude.use('sample');
+  if (!sample) { status(secId, 'La lectura con Claude no está disponible en esta vista. Digite los valores a mano.'); return; }
+  try { const lim = await sample.limits(); if (!lim.images) { status(secId, 'Esta vista no permite enviar imágenes a Claude.'); return; } } catch (e) {}
+  const keys = new Set(['xp', 'xt', 'op1', 'op2', 'ot1', 'ot2', 'tgt1', 'tgt2', 'ng1', 'ng2', 'trq1', 'trq2', 'nr', 'np1', 'np2', 'fuel']);
+  Object.values(mom.map).forEach(k => keys.add(k)); if (secId === 'cr') ['ias', 'pa', 'fat', 'stab', 'stabUp'].forEach(k => keys.add(k));
+  const list = [...keys].map(k => `- ${k}: ${CTX[k] || k}`).join('\n');
+  status(secId, `Leyendo ${files.length} foto(s) de "${mom.t}"…`);
+  const prompt = `Eres asistente de un piloto de pruebas de mantenimiento de UH-60L. Lee los instrumentos de cabina en las ${files.length} foto(s) adjuntas (en orden: foto1${files.length > 1 ? ', foto2' : ''}). Momento: "${mom.t}".
+Reglas de lectura:
+- CDU (Central Display Unit): MAIN FUEL en dígitos (lb). TGT en dígitos °C. NG en dígitos: muestra 3 dígitos sin coma y el valor real es dos enteros y un decimal (901 = 90.1).
+- Barras verticales de la CDU: XMSN TEMP (°C x10), XMSN PRESS (psi, escala no lineal 0-30-40-50-60-70-110-190), ENG OIL TEMP (°C x10), ENG OIL PRESS (psi, escala no lineal 12-20-30-50-70-90-100-120-170). Lee el último segmento encendido e interpola solo entre las marcas vecinas.
+- PDU: %TRQ en dígitos, 2 dígitos por motor (#1 izquierda, #2 derecha). %RPM 1, R, 2 son barras (escala no lineal 90-95-100-105-110).
+- Si el mismo dato tiene número y barra, manda el número.
+- Valor que se ve pero no se puede leer con seguridad: "ILEGIBLE". Valor que no aparece en la foto: null. No adivines.
+Devuelve SOLO JSON con esta forma: {"foto1": {clave: número|"ILEGIBLE"|null, ...}${files.length > 1 ? ', "foto2": {...}' : ''}} con estas claves:
+${list}`;
+  try {
+    const imgs = []; for (const f of files) imgs.push(await shrink(f));
+    const res = await sample(prompt, { images: imgs, modelTier: 'complex', onText: () => status(secId, 'Claude está leyendo los instrumentos…') });
+    const txt = res.text || ''; const js = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    applyReading(secId, mom, js.foto1 || {}, js.foto2 || {});
+    status(secId, 'Lectura aplicada. Revise los valores, los marcados en rojo y las alertas.');
+  } catch (e) {
+    status(secId, e && e.code === 'not_granted' ? 'Permiso para usar Claude no concedido.' : e && e.code === 'rate_limited' ? 'Límite de uso alcanzado; intente en unos minutos.' : 'No se pudo leer: ' + (e && e.message ? e.message : 'respuesta no válida') + '. Puede digitar a mano.');
+  }
+  fi.value = '';
+}
+function pick(k, a, b) {
+  const na = typeof a === 'number', nb = typeof b === 'number';
+  if (na && nb) return { v: Math.max(a, b), conf: a !== b ? { a, b } : null };
+  if (na) return { v: a }; if (nb) return { v: b };
+  if (a === 'ILEGIBLE' || b === 'ILEGIBLE') return { ill: true };
+  return null;
+}
+function fixNG(k, x) { return (typeof x === 'number' && /^ng/.test(k) && x > 200) ? x / 10 : x; }
+function applyReading(secId, mom, f1, f2) {
+  const ctx = {}, conf = {};
+  Object.keys(Object.assign({}, f1, f2)).forEach(k => {
+    const r = pick(k, fixNG(k, f1[k]), fixNG(k, f2[k])); if (!r) return;
+    ctx[k] = r.ill ? 'ILEGIBLE' : r.v; if (r.conf) conf[k] = r.conf;
+  });
+  const set = (field, ck, item) => {
+    if (!(ck in ctx)) return;
+    if (ctx[ck] === 'ILEGIBLE') { S.ill[field] = true; delete S.v[field]; }
+    else { S.v[field] = String(Math.round(ctx[ck] * 10) / 10); delete S.ill[field]; if (conf[ck]) S.conf[field] = conf[ck]; else delete S.conf[field]; }
+    if (item) S.m[item] = 'ok';
+  };
+  const fieldItem = {}; Object.values(ITEMS).forEach(it => it.f.forEach(f => fieldItem[f.k] = it.id));
+  if (mom.grid) Object.entries(GRID_CTX).forEach(([g, [c1, c2]]) => { set('tx_' + g + '1', c1); set('tx_' + g + '2', c2); S.m.t1 = 'ok'; });
+  Object.entries(mom.map).forEach(([field, ck]) => set(field, ck, fieldItem[field]));
+  if (S.firstFuel === '' && typeof ctx.fuel === 'number') S.firstFuel = String(ctx.fuel);
+  S.moments.push({ uid: Date.now().toString(36), sec: secId, id: mom.id, t: mom.t, ph: mom.ph, ctx, time: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) });
+  softRender();
+}
+
+/* ---------- validación y PDF ---------- */
+const dlg = document.getElementById('dlg'), box = document.getElementById('dlgBox');
+const closeDlg = () => dlg.classList.remove('open');
+dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) closeDlg(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
+document.getElementById('bNew').addEventListener('click', () => {
+  box.innerHTML = `<h2>¿Nuevo vuelo?</h2><p>Se borra la hoja actual de este dispositivo. Genere antes el PDF si lo necesita.</p><div class="acts"><button class="btn ghost" data-close type="button">Cancelar</button><button class="btn" id="okNew" type="button">Borrar y empezar</button></div>`;
+  dlg.classList.add('open'); document.getElementById('okNew').onclick = () => { S = blank(); cur = 'hdr'; closeDlg(); softRender(); };
+});
+document.getElementById('bPdf').addEventListener('click', () => {
+  E = evaluate(S);
+  const pend = [];
+  SECTIONS.forEach(s => s.items.forEach(it => { if (it.dual) ['1', '2'].forEach(e => { if (!S.m[it.id + '_' + e] || S.m[it.id + '_' + e] === '-') pend.push([s.t, `${it.t} (#${e})`]); }); else if (!S.m[it.id] || S.m[it.id] === '-') pend.push([s.t, `${it.n} ${it.t}`]); }));
+  const noNote = Object.keys(S.m).filter(id => S.m[id] === 'x' && !(S.note[id] || '').trim());
+  const ill = Object.keys(S.ill);
+  const groups = {}; pend.forEach(([s, t]) => (groups[s] = groups[s] || []).push(t));
+  box.innerHTML = `<h2>Validación antes del PDF</h2>
+    ${noNote.length ? `<p class="rmsg">Hay ${noNote.length} ítem(s) con X sin descripción. Complete la nota: es obligatoria.</p>` : ''}
+    ${ill.length ? `<p class="rmsg">${ill.length} dato(s) quedaron como NO LEGIBLE.</p>` : ''}
+    ${E.warn.length ? `<p>⚠ ${E.warn.length} alerta(s) de límites. Revise la pestaña Alertas.</p>` : ''}
+    <p><b>${pend.length}</b> ítem(s) siguen en "–". Confirme que no aplican:</p>
+    ${Object.entries(groups).map(([s, l]) => `<details><summary><b>${esc(s)}</b> (${l.length})</summary><ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('')}
+    <div class="acts"><button class="btn ghost" data-close type="button">Volver a la hoja</button><button class="btn" id="okPdf" type="button" ${noNote.length ? 'disabled' : ''}>Confirmo y genero el PDF</button></div><div id="pdfOut"></div>`;
+  dlg.classList.add('open');
+  const ok = document.getElementById('okPdf'); if (ok) ok.onclick = makePDF;
+});
+async function makePDF() {
+  const out = document.getElementById('pdfOut'); out.textContent = 'Generando PDF sobre el formato MTF…';
+  try {
+    const r = await fetch('formato.pdf'); if (!r.ok) throw new Error('no se cargó el formato digital'); const bg = { form: new Uint8Array(await r.arrayBuffer()) };
+    const bytes = await MTF.buildOverlayPDF(S, evaluate(S), PDFLib, bg);
+    const name = `MTF_${S.h.aircraft || 'UH60L'}_${S.h.date || today()}.pdf`.replace(/[^\w.\-]/g, '_');
+    const blob = new Blob([bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
+    out.innerHTML = `<p>PDF listo: <b>${esc(name)}</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" id="dl" type="button">Descargar PDF</button></div><iframe class="pv" title="Vista previa del PDF" src="${url}"></iframe>`;
+    document.getElementById('dl').onclick = async () => {
+      const d = await claude.use('downloads');
+      if (!d) { out.insertAdjacentHTML('beforeend', '<p>La descarga no está disponible en esta vista; revise la configuración de la app.</p>'); return; }
+      try { await d.save({ filename: name, data: blob }); } catch (e) { try { await d.save({ filename: name, data: bytes }); } catch (e2) { out.insertAdjacentHTML('beforeend', `<p>No se guardó: ${esc(e2.message || e2.code || 'cancelado')}</p>`); } }
+    };
+  } catch (e) { out.textContent = 'Error generando el PDF: ' + (e.message || e); }
+}
+render();
+}
+</script>
+<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>

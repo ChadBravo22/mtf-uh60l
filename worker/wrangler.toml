@@ -1,0 +1,12 @@
+name = "mtf-uh60l-fotos"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Cambie por la dirección de su GitHub Pages (sin barra final). Varias separadas por coma.
+ALLOWED_ORIGINS = "https://USUARIO.github.io"
+MODEL = "claude-sonnet-5-5"
+
+# Secretos (no van aquí). Créelos con:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put APP_CODE
