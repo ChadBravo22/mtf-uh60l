@@ -435,7 +435,7 @@ ${list}`;
   try {
     const imgs = []; for (const f of files) imgs.push(await shrink(f));
     const res = await sample(prompt, { images: imgs, modelTier: 'complex', onText: () => status(secId, 'Claude está leyendo los instrumentos…') });
-    const txt = res.text || ''; const js = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    const txt = res.text || ''; const i0 = txt.indexOf('{'), i1 = txt.lastIndexOf('}'); if (i0 < 0 || i1 <= i0) throw new Error(txt ? 'la respuesta no trae los datos completos (' + (res.stop_reason === 'max_tokens' ? 'respuesta cortada' : txt.slice(0, 80)) + ')' : 'respuesta vacía del servidor'); const js = JSON.parse(txt.slice(i0, i1 + 1));
     applyReading(secId, mom, js.foto1 || {}, js.foto2 || {});
     status(secId, 'Lectura aplicada. Revise los valores, los marcados en rojo y las alertas.');
   } catch (e) {

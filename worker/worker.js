@@ -47,7 +47,7 @@ export default {
       headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: env.MODEL || 'claude-sonnet-5-5',
-        max_tokens: 1500,
+        max_tokens: 4096,
         messages: [{
           role: 'user',
           content: [
@@ -61,6 +61,7 @@ export default {
     if (r.status === 429) return json({ error: 'Límite de uso de la API alcanzado' }, 429);
     if (!r.ok) return json({ error: (j.error && j.error.message) || ('API respondió ' + r.status) }, 502);
     const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-    return json({ text }, 200);
+    if (!text.trim()) return json({ error: 'Claude no devolvió texto (stop_reason: ' + (j.stop_reason || 'desconocido') + ')' }, 502);
+    return json({ text, stop_reason: j.stop_reason }, 200);
   }
 };

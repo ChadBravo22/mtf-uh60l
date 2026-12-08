@@ -44,7 +44,7 @@
       if (r.status === 429) { const e = new Error('Límite de uso alcanzado'); e.code = 'rate_limited'; throw e; }
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || ('servidor respondió ' + r.status));
-      return { text: j.text || '' };
+      return { text: j.text || '', stop_reason: j.stop_reason };
     }
   }
   sample.limits = async () => ({ images: true });

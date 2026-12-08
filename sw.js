@@ -1,6 +1,6 @@
 // Funciona sin señal: guarda la app en el dispositivo. La lectura de fotos sí necesita internet.
 // Al publicar cambios, suba el número de VERSION para que los dispositivos tomen la nueva versión.
-const VERSION = 'mtf-v4';
+const VERSION = 'mtf-v5';
 const FILES = ['./', 'index.html', 'config.js', 'web-bridge.js', 'data.js', 'core.js', 'overlay.js', 'pdf-lib.min.js',
   'formato.pdf', 'escudo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 
