@@ -155,6 +155,9 @@ table.t input{min-width:70px}
 .steps.warn{border-color:var(--amb);background:var(--ambbg)}
 @media (prefers-color-scheme:dark){.steps li b{color:var(--menta)}}
 /* fotos */
+.photo textarea{font:14px/1.4 ui-monospace,Menlo,monospace;width:100%}
+.tbprev td small{color:var(--mute)}
+
 .cam{font-size:13px}
 .pmsg{grid-column:1/-1;font-size:14px;padding:7px 12px;border-radius:4px;background:color-mix(in srgb,var(--menta) 18%,var(--card));border:1px solid var(--menta)}
 details.raw{margin-top:6px;font-size:13px}details.raw pre{white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--soft);padding:8px;border-radius:4px;font-size:12px}
@@ -327,7 +330,8 @@ function p2View() {
   const w = keys => keys.map(k => E.fieldWarn[k] ? `<div class="wmsg">⚠ ${esc(E.fieldWarn[k])}</div>` : '').join('');
   return `<section class="card"><h2>Engine Check Out Procedures</h2><p class="lead">Abiertas para ambos motores; marque solo las que se ejecutaron.</p>
     <div class="scroll"><table class="t"><thead><tr><th>Procedimiento</th><th>#1</th><th>#2</th></tr></thead><tbody>${eco.items.map(it => `<tr><td>${esc(it.t)}${['1', '2'].map(e => S.m[it.id + '_' + e] === 'x' ? `<textarea rows="2" data-note="${it.id}_${e}" placeholder="Deficiencia motor #${e}">${esc(S.note[it.id + '_' + e] || '')}</textarea>` : '').join('')}</td><td>${seg(it.id + '_1', S.m[it.id + '_1'])}</td><td>${seg(it.id + '_2', S.m[it.id + '_2'])}</td></tr>`).join('')}</tbody></table></div></section>
-  <section class="card"><h2>Main Rotor Track and Balance</h2><p class="lead">Captura pendiente de definir con el procedimiento del equipo de balanceo; por ahora a mano. Límites: Gnd Bal 0,2 · A+B 0,25 · A−B 0,2 ips.</p>
+  <section class="card"><h2>Main Rotor Track and Balance</h2><p class="lead">Pegue el reporte del equipo de vibraciones o digite a mano. Trk Sprd (mm) se digita a mano. Límites: Gnd Bal 0,2 · A+B 0,25 · A−B 0,2 ips.</p>
+    ${tbPasteHTML()}
     <div class="scroll"><table class="t"><thead><tr><th>Regime</th><th>A+B ips</th><th>A−B ips</th><th>Trk Sprd mm</th></tr></thead><tbody>${TB_REG.map((r, i) => `<tr><td>${esc(r)}</td><td>${inp('tb_ab' + i)}</td><td>${inp('tb_amb' + i)}</td><td>${inp('tb_trk' + i)}</td></tr>`).join('')}</tbody></table></div>${w(TB_REG.flatMap((r, i) => ['tb_ab' + i, 'tb_amb' + i]))}</section>
   <section class="card"><h2>Vibration Data</h2><div class="grid">${VIB.map(([k, t]) => `<label class="f"><b>${esc(t)}</b>${inp(k, 'ips')}</label>`).join('')}</div>${w(VIB.map(x => x[0]))}</section>
   <section class="card"><h2>IVHMS HIT Baseline</h2><p class="lead">60 % TRQ en el motor chequeado. Table TGT se interpola de la Fig. 5.</p><div class="grid">${['1', '2'].map(e => `<div><h3 class="cond">Motor #${e}</h3>
@@ -394,6 +398,9 @@ document.addEventListener('click', e => {
   if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
   const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; softRender(); return; }
   const rd = e.target.closest('[data-read]'); if (rd) { readPhotos(rd.dataset.read); return; }
+  if (e.target.closest('[data-tbread]')) { const ta = document.querySelector('[data-tbtext]'); TBTXT = ta ? ta.value : ''; TBP = TBTXT.trim() ? tbParse(TBTXT) : null; render(); return; }
+  if (e.target.closest('[data-tbapply]')) { if (TBP) tbApply(); return; }
+  if (e.target.closest('[data-tbcancel]')) { TBP = null; render(); return; }
   const bd = e.target.closest('[data-batchdel]'); if (bd) { const b = BATCH.find(x => x.uid === bd.dataset.batchdel); if (b) URL.revokeObjectURL(b.url); BATCH = BATCH.filter(x => x.uid !== bd.dataset.batchdel); render(); return; }
   if (e.target.closest('[data-batchclear]')) { BATCH.forEach(b => URL.revokeObjectURL(b.url)); BATCH = []; render(); return; }
   if (e.target.closest('[data-batchread]')) { if (!batchBusy) batchRead(); return; }
@@ -406,6 +413,7 @@ document.addEventListener('input', e => {
   else if (t.dataset.note) { S.note[t.dataset.note] = t.value; save(); }
   else if (t.dataset.rem) { S.rem[t.dataset.rem] = t.value; save(); }
   else if (t.dataset.ff) { S.firstFuel = t.value; save(); }
+  else if (t.dataset.tbtext) { TBTXT = t.value; }
 });
 document.addEventListener('change', e => {
   const t = e.target;
@@ -417,11 +425,76 @@ document.addEventListener('change', e => {
     softRender();
   } else if (t.tagName === 'SELECT' && t.dataset.k) { S.v[t.dataset.k] = t.value; softRender(); }
   else if (t.tagName === 'INPUT' && (t.dataset.k || t.dataset.h || t.dataset.ff)) softRender();
+  else if (t.dataset.tbcol) { if (TBP && TBP.rows[t.dataset.tbcol]) TBP.rows[t.dataset.tbcol].col = t.value; render(); }
   else if (t.dataset.batch) { batchAdd(t.files); t.value = ''; }
   else if (t.dataset.batchmom) { const b = BATCH.find(x => x.uid === t.dataset.batchmom); if (b) b.mom = t.value; render(); }
   else if (t.dataset.files && t.files.length > 2) { t.value = ''; status(t.dataset.files, 'Máximo 2 fotos por momento.'); }
 });
 function status(sec, msg) { const el = document.getElementById('st-' + sec); if (el) el.textContent = msg; }
+
+/* ---------- Track & Balance: pegar texto del equipo de vibraciones ---------- */
+let TBP = null, TBTXT = '';   // vista previa en memoria
+const TB_LBL = ['Gnd Bal', 'Gnd Trk', 'Hover', '80', '120', '145', '150+'];
+function tbRegime(label) {
+  const l = label.toLowerCase().replace(/[^a-z0-9+]/g, '');
+  if (/bal/.test(l)) return 0; if (/tr(a)?c?k|trk/.test(l)) return 1; if (/hov|hvr/.test(l)) return 2;
+  if (/^150/.test(l) || /vh/.test(l)) return 6; if (/^145/.test(l)) return 5; if (/^120/.test(l)) return 4; if (/^80/.test(l)) return 3;
+  return -1;
+}
+function tbParse(text) {
+  const lines = text.split(/\r?\n/).map(x => x.replace(/^[\s*•\-]+/, '').trim()).filter(Boolean);
+  // orden de columnas según el encabezado (ej. "A-b Roll  a+b vert"); por defecto A+B y luego A−B
+  let order = ['ab', 'amb'], headerSeen = false;
+  const rows = [], unknown = [];
+  lines.forEach(ln => {
+    const low = ln.toLowerCase().replace(/[−–]/g, '-');
+    const iMinus = low.search(/a\s*-\s*b|roll/), iPlus = low.search(/a\s*\+\s*b|vert/);
+    if (iMinus >= 0 && iPlus >= 0 && !/\d[.,]\d/.test(low)) { order = iMinus < iPlus ? ['amb', 'ab'] : ['ab', 'amb']; headerSeen = true; return; }
+    const cut = ln.indexOf(':'); const label = cut >= 0 ? ln.slice(0, cut) : (ln.match(/^[^\d]*\d*/) || [''])[0];
+    const rest = cut >= 0 ? ln.slice(cut + 1) : ln.slice(label.length);
+    const reg = tbRegime(label);
+    const nums = (rest.match(/\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(',', '.')));
+    if (reg < 0 || !nums.length) { if (nums.length || reg >= 0) unknown.push(ln); return; }
+    rows.push({ reg, nums: nums.slice(0, 2), line: ln });
+  });
+  const out = {};
+  rows.forEach(r => {
+    const o = out[r.reg] = { line: r.line };
+    if (r.nums.length >= 2) { o[order[0]] = r.nums[0]; o[order[1]] = r.nums[1]; }
+    else { o.single = r.nums[0]; o.col = ''; }
+  });
+  return { rows: out, unknown, headerSeen, order };
+}
+function tbPasteHTML() {
+  const col = c => c === 'ab' ? 'A+B (vert)' : 'A−B (roll)';
+  let prev = '';
+  if (TBP) {
+    const regs = Object.keys(TBP.rows).map(Number).sort((a, b) => a - b);
+    const needCol = regs.filter(r => TBP.rows[r].single !== undefined && !TBP.rows[r].col);
+    prev = `<div class="tbprev"><p class="lead" style="margin:10px 0 6px">${TBP.headerSeen ? `Columnas detectadas: ${col(TBP.order[0])}, luego ${col(TBP.order[1])}.` : 'No se encontró el encabezado de columnas; se asumió A+B y luego A−B.'} Revise antes de pasar a la hoja.</p>
+      <div class="scroll"><table class="t"><thead><tr><th>Régimen</th><th>A+B ips</th><th>A−B ips</th><th>Texto leído</th></tr></thead><tbody>${TB_LBL.map((name, i) => {
+        const r = TBP.rows[i];
+        if (!r) return `<tr><td>${esc(name)}</td><td colspan="3"><small>No aparece en el texto</small></td></tr>`;
+        if (r.single !== undefined) return `<tr><td>${esc(name)}</td><td colspan="2"><b>${esc(fmt(r.single, 2))}</b> va en: <select data-tbcol="${i}"><option value="">— elegir —</option><option value="ab" ${r.col === 'ab' ? 'selected' : ''}>A+B (vert)</option><option value="amb" ${r.col === 'amb' ? 'selected' : ''}>A−B (roll)</option></select></td><td><small>${esc(r.line)}</small></td></tr>`;
+        return `<tr><td>${esc(name)}</td><td><b>${esc(fmt(r.ab, 2))}</b></td><td><b>${esc(fmt(r.amb, 2))}</b></td><td><small>${esc(r.line)}</small></td></tr>`;
+      }).join('')}</tbody></table></div>
+      ${TBP.unknown.length ? `<div class="wmsg">Líneas que no se pudieron ubicar: ${esc(TBP.unknown.join(' | '))}</div>` : ''}
+      ${!regs.length ? '<div class="wmsg">No se reconoció ningún régimen en el texto.</div>' : ''}
+      <div class="acts" style="justify-content:flex-start"><button class="btn" type="button" data-tbapply="1" ${!regs.length || needCol.length ? 'disabled' : ''}>Pasar a la hoja</button><button class="btn ghost" type="button" data-tbcancel="1">Descartar</button>
+      ${needCol.length ? `<small>Elija la columna de ${needCol.map(i => TB_LBL[i]).join(', ')}.</small>` : ''}</div></div>`;
+  }
+  return `<div class="photo"><h3>Pegar resultados</h3>
+    <textarea rows="6" data-tbtext="1" placeholder="Pegue aquí el reporte, ej.:&#10;A-b Roll   a+b vert&#10;Track: 0.10 ips&#10;bal.: 0.11  0.19&#10;Hover: 0.14  0.12">${esc(TBTXT)}</textarea>
+    <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" type="button" data-tbread="1">Leer texto</button></div>${prev}</div>`;
+}
+function tbApply() {
+  Object.entries(TBP.rows).forEach(([i, r]) => {
+    const put = (k, x) => { if (typeof x === 'number') { S.v[k + i] = String(x); delete S.ill[k + i]; delete S.conf[k + i]; } };
+    if (r.single !== undefined) put(r.col === 'ab' ? 'tb_ab' : 'tb_amb', r.single);
+    else { put('tb_ab', r.ab); put('tb_amb', r.amb); }
+  });
+  TBP = null; TBTXT = ''; softRender();
+}
 
 /* ---------- lectura de fotos con Claude ---------- */
 async function shrink(file) {
