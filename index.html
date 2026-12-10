@@ -155,6 +155,17 @@ table.t input{min-width:70px}
 .steps.warn{border-color:var(--amb);background:var(--ambbg)}
 @media (prefers-color-scheme:dark){.steps li b{color:var(--menta)}}
 /* fotos */
+.cam{font-size:13px}
+.pmsg{grid-column:1/-1;font-size:14px;padding:7px 12px;border-radius:4px;background:color-mix(in srgb,var(--menta) 18%,var(--card));border:1px solid var(--menta)}
+details.raw{margin-top:6px;font-size:13px}details.raw pre{white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--soft);padding:8px;border-radius:4px;font-size:12px}
+.batchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.batchbar>*{flex:1 1 200px}
+.blist{list-style:none;margin:12px 0 0;padding:0}
+.bph{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.bph img{width:96px;height:72px;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
+.bmeta{display:flex;flex-direction:column;gap:4px}.bmeta>small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bst small{color:var(--mute)}
+.bst{font-size:13px;margin-top:4px}.bx{min-height:40px;padding:6px 12px}
+.empty{color:var(--mute)}
+
 .photo{border:1px solid var(--menta);border-radius:6px;padding:14px;margin:0 0 16px;background:color-mix(in srgb,var(--menta) 14%,var(--card))}
 .photo h3{margin:0 0 6px;font-size:17px}
 .photo .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
@@ -215,13 +226,13 @@ const GRADES = ['CT','MY','TC','CR','TO'];
 const MES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + MES[d.getMonth()] + d.getFullYear(); };
-const blank = () => ({ h: { date: today(), ptype: 'GMTF' }, m: {}, v: {}, note: {}, rem: {}, moments: [], ill: {}, conf: {}, firstFuel: '' });
+const blank = () => ({ h: { date: today(), ptype: 'GMTF' }, m: {}, v: {}, note: {}, rem: {}, moments: [], ill: {}, conf: {}, src: {}, firstFuel: '' });
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
 S = Object.assign(blank(), S);
 let E = evaluate(S), cur = 'hdr';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
-const VIEWS = [['hdr','Encabezado'],['prior','Prior'],['bse','Before Start'],['se','Starting'],['ru','Run-Up'],['taxi','Taxi'],['hover','Hover'],['tko','Takeoff/Climb'],['cr','Cruise'],['sd','Shutdown'],['p2','Pág. 2'],['rem','Remarks'],['al','Alertas']];
+const VIEWS = [['hdr','Encabezado'],['fotos','Fotos del vuelo'],['prior','Prior'],['bse','Before Start'],['se','Starting'],['ru','Run-Up'],['taxi','Taxi'],['hover','Hover'],['tko','Takeoff/Climb'],['cr','Cruise'],['sd','Shutdown'],['p2','Pág. 2'],['rem','Remarks'],['al','Alertas']];
 const SEC_OF_VIEW = { tko: ['bt','at','cl'] };
 
 /* ---------- render ---------- */
@@ -245,9 +256,10 @@ function fieldInput(f, it) {
     const det = f.k === 'c1tnr' ? E.calc.c1tnrDet : '';
     return `<label><span class="calc"><b>${calcVal === null || calcVal === undefined ? '—' : esc(fmt(calcVal, f.k === 'c1tnr' ? 1 : 0))}</b> ${esc(f.u)}<span class="det">${esc(det)}</span></span></label>`;
   }
-  const dis = it && S.m[it.id] !== 'ok' ? 'disabled' : '';
+  const hasV = (S.v[f.k] ?? '') !== '' || S.ill[f.k];
+  const dis = it && (S.m[it.id] || '-') === '-' && !hasV ? 'disabled' : '';
   const cls = (E.fieldWarn[f.k] ? 'warn' : '') + (S.ill[f.k] ? ' ill' : '');
-  return `<label class="${cls}"><input inputmode="decimal" data-k="${esc(f.k)}" value="${esc(S.v[f.k] ?? '')}" ${dis} aria-label="${esc((it ? it.t : '') + ' ' + f.u)}"> ${esc(['#1', '#2'].includes(f.u) ? f.u : f.u)}</label>`;
+  return `<label class="${cls}"><input inputmode="decimal" data-k="${esc(f.k)}" value="${esc(S.v[f.k] ?? '')}" ${dis} aria-label="${esc((it ? it.t : '') + ' ' + f.u)}"> ${esc(f.u)}${S.src[f.k] ? ' <span class="cam" title="Leído de la foto">📷</span>' : ''}</label>`;
 }
 function extras(keys) {
   return keys.map(k => [
@@ -256,6 +268,7 @@ function extras(keys) {
     S.conf[k] ? `<div class="conf">Fotos no coinciden: ${[S.conf[k].a, S.conf[k].b].map((x, i) => `<button type="button" data-conf="${esc(k)}" data-val="${esc(x)}" aria-pressed="${String(+S.v[k] === +x)}">Foto ${i + 1}: ${esc(fmt(x, 1))}</button>`).join('')}</div>` : ''
   ].join('')).join('');
 }
+function itemKeys(it) { return it.f.map(f => f.k).concat(it.grid ? it.grid.flatMap(g => ['tx_' + g[0] + '1', 'tx_' + g[0] + '2']) : []); }
 function itemHTML(it) {
   const m = S.m[it.id] || '-';
   let vals = '';
@@ -266,6 +279,7 @@ function itemHTML(it) {
   return `<div class="it s${it.sub || 0}${it.hdr ? ' hd' : ''}" id="it-${esc(it.id)}">
     <div class="lb"><span class="n">${esc(it.n)}</span>${esc(it.t)}${it.h ? `<small>${esc(it.h)}</small>` : ''}</div>${seg(it.id, m)}
     ${vals}${extras(it.f.map(f => f.k).concat(it.grid ? it.grid.flatMap(g => ['tx_' + g[0] + '1', 'tx_' + g[0] + '2']) : []))}
+    ${m === '-' && itemKeys(it).some(k => S.src[k]) ? '<div class="pmsg">📷 Valor leído de la foto. Revíselo y marque ✓ o X.</div>' : ''}
     ${m === 'x' ? `<textarea class="note" rows="2" data-note="${esc(it.id)}" placeholder="Describa la deficiencia (obligatorio, pasa a REMARKS)">${esc(S.note[it.id] || '')}</textarea>` : ''}
   </div>`;
 }
@@ -273,7 +287,7 @@ function photoHTML(secId) {
   const ms = MOMENTS[secId]; if (!ms) return '';
   const done = S.moments.filter(m => m.sec === secId);
   return `<div class="photo"><h3>Fotos CDU / PDU</h3>
-    <p class="lead">Elija el momento y suba hasta 2 fotos (una cerca de la CDU y otra abierta con la PDU). Claude lee los valores, los ubica y marca ✓.</p>
+    <p class="lead">Elija el momento y suba hasta 2 fotos (una cerca de la CDU y otra abierta con la PDU). Claude lee los valores y los escribe en sus casillas; usted revisa y marca ✓ o X.</p>
     <div class="row"><label class="f"><b>Momento</b><select data-mom="${secId}">${ms.map(m => `<option value="${m.id}">${esc(m.t)}</option>`).join('')}</select></label>
     <label class="f"><b>Fotos (máx. 2)</b><input type="file" accept="image/*" multiple data-files="${secId}"></label>
     <button class="btn" type="button" data-read="${secId}">Leer fotos</button></div>
@@ -362,6 +376,7 @@ function render() {
   else if (cur === 'p2') html = p2View();
   else if (cur === 'rem') html = remView();
   else if (cur === 'al') html = alView();
+  else if (cur === 'fotos') html = fotosView();
   else (SEC_OF_VIEW[cur] || [cur]).forEach(id => html += secCard(SECTIONS.find(s => s.id === id)));
   if (cur === 'cr') html = html.replace('<h2>CRUISE</h2>', `<h2>CRUISE</h2><label class="f" style="margin:6px 0 12px"><b>Combustible de la primera foto (lb) — para Zero Fuel Weight</b><input inputmode="numeric" data-ff="1" value="${esc(S.firstFuel || '')}"></label>`);
   m.innerHTML = html;
@@ -376,14 +391,17 @@ function softRender(keepFocus) {
 document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; cur = b.dataset.v; render(); window.scrollTo(0, 0); });
 document.addEventListener('click', e => {
   const mb = e.target.closest('[data-mark]');
-  if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v !== 'ok') { const it = ITEMS[id]; if (it) it.f.forEach(f => { delete S.v[f.k]; delete S.ill[f.k]; delete S.conf[f.k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
+  if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
   const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; softRender(); return; }
   const rd = e.target.closest('[data-read]'); if (rd) { readPhotos(rd.dataset.read); return; }
+  const bd = e.target.closest('[data-batchdel]'); if (bd) { const b = BATCH.find(x => x.uid === bd.dataset.batchdel); if (b) URL.revokeObjectURL(b.url); BATCH = BATCH.filter(x => x.uid !== bd.dataset.batchdel); render(); return; }
+  if (e.target.closest('[data-batchclear]')) { BATCH.forEach(b => URL.revokeObjectURL(b.url)); BATCH = []; render(); return; }
+  if (e.target.closest('[data-batchread]')) { if (!batchBusy) batchRead(); return; }
   const dm = e.target.closest('[data-delmom]'); if (dm) { S.moments = S.moments.filter(m => m.uid !== dm.dataset.delmom); softRender(); return; }
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.k && t.tagName === 'INPUT') { S.v[t.dataset.k] = t.value.replace(',', '.'); delete S.ill[t.dataset.k]; delete S.conf[t.dataset.k]; save(); }
+  if (t.dataset.k && t.tagName === 'INPUT') { S.v[t.dataset.k] = t.value.replace(',', '.'); delete S.ill[t.dataset.k]; delete S.conf[t.dataset.k]; delete S.src[t.dataset.k]; save(); }
   else if (t.dataset.h && t.tagName === 'INPUT') { S.h[t.dataset.h] = t.value; save(); }
   else if (t.dataset.note) { S.note[t.dataset.note] = t.value; save(); }
   else if (t.dataset.rem) { S.rem[t.dataset.rem] = t.value; save(); }
@@ -399,6 +417,8 @@ document.addEventListener('change', e => {
     softRender();
   } else if (t.tagName === 'SELECT' && t.dataset.k) { S.v[t.dataset.k] = t.value; softRender(); }
   else if (t.tagName === 'INPUT' && (t.dataset.k || t.dataset.h || t.dataset.ff)) softRender();
+  else if (t.dataset.batch) { batchAdd(t.files); t.value = ''; }
+  else if (t.dataset.batchmom) { const b = BATCH.find(x => x.uid === t.dataset.batchmom); if (b) b.mom = t.value; render(); }
   else if (t.dataset.files && t.files.length > 2) { t.value = ''; status(t.dataset.files, 'Máximo 2 fotos por momento.'); }
 });
 function status(sec, msg) { const el = document.getElementById('st-' + sec); if (el) el.textContent = msg; }
@@ -411,37 +431,66 @@ async function shrink(file) {
   return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
 }
 const GRID_CTX = { rpm: ['np1', 'np2'], xt: ['xt', 'xt'], xp: ['xp', 'xp'], ot: ['ot1', 'ot2'], op: ['op1', 'op2'], tgt: ['tgt1', 'tgt2'], ng: ['ng1', 'ng2'], trq: ['trq1', 'trq2'] };
+const momOf = (secId, id) => (MOMENTS[secId] || []).find(m => m.id === id);
+const CTXL = k => (CTX[k] || k).split(' (')[0];
 async function readPhotos(secId) {
   const fi = document.querySelector(`[data-files="${secId}"]`), ms = document.querySelector(`[data-mom="${secId}"]`);
   const files = [...(fi.files || [])].slice(0, 2);
   if (!files.length) { status(secId, 'Seleccione 1 o 2 fotos.'); return; }
-  const mom = MOMENTS[secId].find(m => m.id === ms.value);
+  const r = await readWith(secId, momOf(secId, ms.value), files, msg => status(secId, msg));
+  fi.value = '';
+  if (r && r.html) { const el = document.getElementById('st-' + secId); if (el) el.innerHTML = r.html; }
+}
+/* Lee 1–2 fotos de un momento y escribe los valores. Devuelve { html } con el resumen. */
+async function readWith(secId, mom, files, say) {
   const sample = await claude.use('sample');
-  if (!sample) { status(secId, 'La lectura con Claude no está disponible en esta vista. Digite los valores a mano.'); return; }
-  try { const lim = await sample.limits(); if (!lim.images) { status(secId, 'Esta vista no permite enviar imágenes a Claude.'); return; } } catch (e) {}
+  if (!sample) { say('La lectura con Claude no está disponible en esta vista. Digite los valores a mano.'); return null; }
+  try { const lim = await sample.limits(); if (!lim.images) { say('Esta vista no permite enviar imágenes a Claude.'); return null; } } catch (e) {}
   const keys = new Set(['xp', 'xt', 'op1', 'op2', 'ot1', 'ot2', 'tgt1', 'tgt2', 'ng1', 'ng2', 'trq1', 'trq2', 'nr', 'np1', 'np2', 'fuel']);
   Object.values(mom.map).forEach(k => keys.add(k)); if (secId === 'cr') ['ias', 'pa', 'fat', 'stab', 'stabUp'].forEach(k => keys.add(k));
   const list = [...keys].map(k => `- ${k}: ${CTX[k] || k}`).join('\n');
-  status(secId, `Leyendo ${files.length} foto(s) de "${mom.t}"…`);
+  say(`Leyendo ${files.length} foto(s) de "${mom.t}"…`);
   const prompt = `Eres asistente de un piloto de pruebas de mantenimiento de UH-60L. Lee los instrumentos de cabina en las ${files.length} foto(s) adjuntas (en orden: foto1${files.length > 1 ? ', foto2' : ''}). Momento: "${mom.t}".
 Reglas de lectura:
 - CDU (Central Display Unit): MAIN FUEL en dígitos (lb). TGT en dígitos °C. NG en dígitos: muestra 3 dígitos sin coma y el valor real es dos enteros y un decimal (901 = 90.1).
 - Barras verticales de la CDU: XMSN TEMP (°C x10), XMSN PRESS (psi, escala no lineal 0-30-40-50-60-70-110-190), ENG OIL TEMP (°C x10), ENG OIL PRESS (psi, escala no lineal 12-20-30-50-70-90-100-120-170). Lee el último segmento encendido e interpola solo entre las marcas vecinas.
 - PDU: %TRQ en dígitos, 2 dígitos por motor (#1 izquierda, #2 derecha). %RPM 1, R, 2 son barras (escala no lineal 90-95-100-105-110).
+- Velocímetro (IAS) en nudos; altímetro en pies (PA con 29.92); FAT en °C; STAB POS en grados (stab = abajo, stabUp = arriba).
 - Si el mismo dato tiene número y barra, manda el número.
 - Valor que se ve pero no se puede leer con seguridad: "ILEGIBLE". Valor que no aparece en la foto: null. No adivines.
-Devuelve SOLO JSON con esta forma: {"foto1": {clave: número|"ILEGIBLE"|null, ...}${files.length > 1 ? ', "foto2": {...}' : ''}} con estas claves:
+Responde SOLO con JSON, sin texto ni explicación, con esta forma exacta: {"foto1": {"clave": número, ...}${files.length > 1 ? ', "foto2": {...}' : ''}}. Los números van sin unidades (ej. 62, no "62 %"). Usa exactamente estas claves:
 ${list}`;
   try {
     const imgs = []; for (const f of files) imgs.push(await shrink(f));
-    const res = await sample(prompt, { images: imgs, modelTier: 'complex', onText: () => status(secId, 'Claude está leyendo los instrumentos…') });
-    const txt = res.text || ''; const i0 = txt.indexOf('{'), i1 = txt.lastIndexOf('}'); if (i0 < 0 || i1 <= i0) throw new Error(txt ? 'la respuesta no trae los datos completos (' + (res.stop_reason === 'max_tokens' ? 'respuesta cortada' : txt.slice(0, 80)) + ')' : 'respuesta vacía del servidor'); const js = JSON.parse(txt.slice(i0, i1 + 1));
-    applyReading(secId, mom, js.foto1 || {}, js.foto2 || {});
-    status(secId, 'Lectura aplicada. Revise los valores, los marcados en rojo y las alertas.');
+    const res = await sample(prompt, { images: imgs, modelTier: 'complex', onText: () => say('Claude está leyendo los instrumentos…') });
+    const txt = res.text || '';
+    const i0 = txt.indexOf('{'), i1 = txt.lastIndexOf('}');
+    if (i0 < 0 || i1 <= i0) throw new Error(txt ? 'la respuesta no trae los datos (' + (res.stop_reason === 'max_tokens' ? 'respuesta cortada' : txt.slice(0, 80)) + ')' : 'respuesta vacía del servidor');
+    let js; try { js = JSON.parse(txt.slice(i0, i1 + 1)); } catch (e) { throw new Error('la respuesta no es JSON válido'); }
+    const f1 = js.foto1 || (Array.isArray(js.fotos) ? js.fotos[0] : null) || (js.foto2 ? {} : js), f2 = js.foto2 || (Array.isArray(js.fotos) ? js.fotos[1] : null) || {};
+    const out = applyReading(secId, mom, f1 || {}, f2 || {});
+    const readTxt = Object.entries(out.ctx).map(([k, x]) => `${CTXL(k)} ${x === 'ILEGIBLE' ? 'no legible' : fmt(x, 1)}`).join(' · ');
+    const raw = `<details class="raw"><summary>Ver respuesta de Claude</summary><pre>${esc(txt.slice(0, 2000))}</pre></details>`;
+    let html;
+    if (!Object.keys(out.ctx).length) html = `<b>Claude no encontró valores legibles en la foto.</b> Revise que se vean la CDU o la PDU.${raw}`;
+    else if (!out.filled.length) html = `<b>Claude leyó:</b> ${esc(readTxt)}.<br>Ninguno corresponde a las casillas de "${esc(mom.t)}". Revise el momento elegido.${raw}`;
+    else html = `<b>Escrito en:</b> ${esc(out.filled.join(', '))}.<br><small>Leído: ${esc(readTxt)}</small><br>Revise los valores y marque ✓ o X.${raw}`;
+    say(''); return { html, n: out.filled.length };
   } catch (e) {
-    status(secId, e && e.code === 'not_granted' ? 'Permiso para usar Claude no concedido.' : e && e.code === 'rate_limited' ? 'Límite de uso alcanzado; intente en unos minutos.' : 'No se pudo leer: ' + (e && e.message ? e.message : 'respuesta no válida') + '. Puede digitar a mano.');
+    say(e && e.code === 'not_granted' ? 'Permiso para usar Claude no concedido.' : e && e.code === 'rate_limited' ? 'Límite de uso alcanzado; intente en unos minutos.' : 'No se pudo leer: ' + (e && e.message ? e.message : 'respuesta no válida') + '. Puede digitar a mano.');
+    return null;
   }
-  fi.value = '';
+}
+/* Convierte lo que devuelve Claude en número: 62, "62", "62 %", "90,1", {valor: 62} */
+function toNum(x) {
+  if (x === null || x === undefined) return null;
+  if (typeof x === 'number') return isFinite(x) ? x : null;
+  if (typeof x === 'object') return toNum(x.valor ?? x.value ?? x.v ?? null);
+  const t = String(x).trim(); if (!t || /^(null|n\/?a|-+)$/i.test(t)) return null;
+  if (/ilegible|illegible|no legible/i.test(t)) return 'ILEGIBLE';
+  let u = t.replace(/\s/g, '');
+  if (/^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(u.replace(/[^\d.,-]/g, ''))) u = u.replace(/[.,](?=\d{3}\b)/g, '');   // 2,110 / 2.110 = miles
+  const m = u.match(/-?\d+(?:[.,]\d+)?/); return m ? parseFloat(m[0].replace(',', '.')) : null;
 }
 function pick(k, a, b) {
   const na = typeof a === 'number', nb = typeof b === 'number';
@@ -451,24 +500,77 @@ function pick(k, a, b) {
   return null;
 }
 function fixNG(k, x) { return (typeof x === 'number' && /^ng/.test(k) && x > 200) ? x / 10 : x; }
-function applyReading(secId, mom, f1, f2) {
-  const ctx = {}, conf = {};
+const FIELD_LABEL = {};
+Object.values(ITEMS).forEach(it => it.f.forEach(f => FIELD_LABEL[f.k] = `${SECTIONS.find(s => s.id === it.sec).t.split(' ')[0]} ${it.n} ${it.t.split(' (')[0]}${it.f.length > 1 ? ' ' + f.u.replace(/^[^#]*/, '') : ''}`.replace(/\s+/g, ' ').trim()));
+function applyReading(secId, mom, f1raw, f2raw) {
+  const norm = o => { const r = {}; Object.entries(o || {}).forEach(([k, x]) => { r[String(k).trim()] = toNum(x); }); return r; };
+  const f1 = norm(f1raw), f2 = norm(f2raw);
+  const ctx = {}, conf = {}, filled = [];
   Object.keys(Object.assign({}, f1, f2)).forEach(k => {
     const r = pick(k, fixNG(k, f1[k]), fixNG(k, f2[k])); if (!r) return;
     ctx[k] = r.ill ? 'ILEGIBLE' : r.v; if (r.conf) conf[k] = r.conf;
   });
-  const set = (field, ck, item) => {
+  const set = (field, ck, label) => {
     if (!(ck in ctx)) return;
     if (ctx[ck] === 'ILEGIBLE') { S.ill[field] = true; delete S.v[field]; }
     else { S.v[field] = String(Math.round(ctx[ck] * 10) / 10); delete S.ill[field]; if (conf[ck]) S.conf[field] = conf[ck]; else delete S.conf[field]; }
-    if (item) S.m[item] = 'ok';
+    S.src[field] = true; filled.push(label || FIELD_LABEL[field] || field);
   };
-  const fieldItem = {}; Object.values(ITEMS).forEach(it => it.f.forEach(f => fieldItem[f.k] = it.id));
-  if (mom.grid) Object.entries(GRID_CTX).forEach(([g, [c1, c2]]) => { set('tx_' + g + '1', c1); set('tx_' + g + '2', c2); S.m.t1 = 'ok'; });
-  Object.entries(mom.map).forEach(([field, ck]) => set(field, ck, fieldItem[field]));
+  if (mom.grid) Object.entries(GRID_CTX).forEach(([g, [c1, c2]]) => { set('tx_' + g + '1', c1, 'Taxi ' + g.toUpperCase() + ' #1'); if (!['xt', 'xp'].includes(g)) set('tx_' + g + '2', c2, 'Taxi ' + g.toUpperCase() + ' #2'); });
+  Object.entries(mom.map).forEach(([field, ck]) => set(field, ck));
   if (S.firstFuel === '' && typeof ctx.fuel === 'number') S.firstFuel = String(ctx.fuel);
-  S.moments.push({ uid: Date.now().toString(36), sec: secId, id: mom.id, t: mom.t, ph: mom.ph, ctx, time: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) });
+  S.moments.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sec: secId, id: mom.id, t: mom.t, ph: mom.ph, ctx, time: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) });
   softRender();
+  return { ctx, filled };
+}
+
+/* ---------- Fotos del vuelo (carga de todas las fotos a la vez) ---------- */
+let BATCH = [];   // { uid, file, url, time, mom: 'sec|id', st }
+let batchBusy = false;
+function momOptions(sel) {
+  return `<option value="">— Elegir momento —</option>` + Object.entries(MOMENTS).map(([sec, ms]) =>
+    `<optgroup label="${esc(SECTIONS.find(s => s.id === sec).t)}">${ms.map(m => `<option value="${sec}|${m.id}" ${sel === sec + '|' + m.id ? 'selected' : ''}>${esc(m.t)}</option>`).join('')}</optgroup>`).join('');
+}
+function fotosView() {
+  const asg = BATCH.filter(b => b.mom).length;
+  return `<section class="card"><h2>Fotos del vuelo</h2>
+    <p class="lead">Suba todas las fotos del vuelo juntas. Quedan ordenadas por hora; asigne a cada una su momento y toque "Leer fotos". Claude escribe cada valor en su casilla y usted marca ✓ o X en cada sección. Máximo 2 fotos por momento.</p>
+    <div class="row batchbar"><label class="f"><b>Agregar fotos</b><input type="file" accept="image/*" multiple data-batch="1"></label>
+    <button class="btn" type="button" data-batchread="1" ${!asg || batchBusy ? 'disabled' : ''}>${batchBusy ? 'Leyendo…' : `Leer ${asg} foto(s) asignada(s)`}</button>
+    ${BATCH.length ? `<button class="btn ghost" type="button" data-batchclear="1" ${batchBusy ? 'disabled' : ''}>Quitar todas</button>` : ''}</div>
+    <div class="status" id="st-batch"></div>
+    ${BATCH.length ? `<ul class="blist">${BATCH.map(b => `<li class="bph">
+      <img src="${b.url}" alt="Foto de las ${esc(b.time)}">
+      <div class="bmeta"><b>${esc(b.time)}</b><small>${esc(b.file.name)}</small>
+        <select data-batchmom="${b.uid}" aria-label="Momento de la foto de las ${esc(b.time)}" ${batchBusy ? 'disabled' : ''}>${momOptions(b.mom)}</select>
+        ${b.st ? `<div class="bst">${b.st}</div>` : ''}</div>
+      <button class="btn ghost bx" type="button" data-batchdel="${b.uid}" aria-label="Quitar foto" ${batchBusy ? 'disabled' : ''}>✕</button></li>`).join('')}</ul>`
+      : '<p class="empty">Todavía no hay fotos. Toque "Agregar fotos" y elija las del vuelo en su galería.</p>'}
+    <p class="lead" style="margin-top:12px"><small>Las fotos solo se usan para leer los valores; no se guardan en el dispositivo ni en la hoja.</small></p></section>`;
+}
+function batchAdd(files) {
+  const fmtT = ms => new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  [...files].slice(0, 30 - BATCH.length).forEach(f => BATCH.push({ uid: Math.random().toString(36).slice(2, 9), file: f, url: URL.createObjectURL(f), t: f.lastModified || Date.now(), time: fmtT(f.lastModified || Date.now()), mom: '', st: '' }));
+  BATCH.sort((a, b) => a.t - b.t);
+  render();
+}
+async function batchRead() {
+  const groups = {};
+  BATCH.filter(b => b.mom).forEach(b => (groups[b.mom] = groups[b.mom] || []).push(b));
+  const jobs = [];
+  Object.entries(groups).forEach(([key, arr]) => { for (let i = 0; i < arr.length; i += 2) jobs.push([key, arr.slice(i, i + 2)]); });
+  batchBusy = true; render();
+  let n = 0, ok = 0;
+  for (const [key, arr] of jobs) {
+    n++; const [sec, id] = key.split('|'); const mom = momOf(sec, id);
+    const st = document.getElementById('st-batch'); if (st) st.textContent = `Leyendo ${n} de ${jobs.length}: ${mom.t}…`;
+    let lastMsg = '';
+    const r = await readWith(sec, mom, arr.map(b => b.file), msg => { if (msg) lastMsg = msg; });
+    arr.forEach(b => b.st = r ? r.html : esc(lastMsg || 'No se pudo leer'));
+    if (r && r.n) ok++;
+  }
+  batchBusy = false; render();
+  const st = document.getElementById('st-batch'); if (st) st.textContent = `Listo: ${ok} de ${jobs.length} lectura(s) escribieron valores. Revise cada sección y marque ✓ o X.`;
 }
 
 /* ---------- validación y PDF ---------- */
