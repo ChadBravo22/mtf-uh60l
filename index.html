@@ -253,7 +253,7 @@ function seg(id, m) {
 function fieldInput(f, it) {
   const calcVal = E.calc[f.k];
   if (it && it.calc) {
-    const det = f.k === 'c1tnr' ? E.calc.c1tnrDet : '';
+    const det = f.k === 'c1tnr' ? E.calc.c1tnrDet : f.k === 'c1zfw' ? E.calc.c1zfwDet : '';
     return `<label><span class="calc"><b>${calcVal === null || calcVal === undefined ? '—' : esc(fmt(calcVal, f.k === 'c1tnr' ? 1 : 0))}</b> ${esc(f.u)}<span class="det">${esc(det)}</span></span></label>`;
   }
   const hasV = (S.v[f.k] ?? '') !== '' || S.ill[f.k];

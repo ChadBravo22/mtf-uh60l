@@ -270,7 +270,14 @@ function evaluate(S) {
   const firstFuel = num(S.firstFuel), ramp = num(S.h.ramp);
   const zfw = (ramp !== null && firstFuel !== null) ? ramp - firstFuel : null; out.calc.c1zfw = zfw;
   const gw = (zfw !== null && num(v.c1fuel) !== null) ? zfw + num(v.c1fuel) : null; out.calc.gw = gw;
-  const t = C.targetNR(gw, da); out.calc.c1tnr = t ? t.v : null; out.calc.c1tnrDet = t ? t.det + ` · GW = ${fmt(zfw)} + ${fmt(v.c1fuel)} = ${fmt(gw)} lb` : '';
+  const t = C.targetNR(gw, da); out.calc.c1tnr = t ? t.v : null;
+  const falta = [];
+  if (ramp === null) falta.push('Ramp WGT (Encabezado)');
+  if (firstFuel === null) falta.push('combustible de la primera foto (arriba en Cruise)');
+  if (num(v.c1fuel) === null) falta.push('(7) Fuel Quantity');
+  if (da === null) falta.push('(1) PA y (2) FAT');
+  out.calc.c1tnrDet = t ? t.det + ` · GW = ${fmt(zfw)} + ${fmt(v.c1fuel)} = ${fmt(gw)} lb` : (falta.length ? 'Falta: ' + falta.join(', ') : '');
+  out.calc.c1zfwDet = zfw !== null ? `${fmt(ramp)} − ${fmt(firstFuel)} lb` : (ramp === null || firstFuel === null ? 'Falta: ' + [ramp === null ? 'Ramp WGT (Encabezado)' : '', firstFuel === null ? 'combustible de la primera foto (arriba en Cruise)' : ''].filter(Boolean).join(', ') : '');
   if (t && num(v.c1onr) !== null) {
     const d = num(v.c1onr) - t.v;
     if (Math.abs(d) > 3) {
