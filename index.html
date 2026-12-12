@@ -261,6 +261,9 @@ const KEY = 'mtf-uh60l-v1';
 const AC = ['EJC2100','EJC2101','EJC2102','EJC2103','EJC2104','EJC2105','EJC2106','EJC2135','EJC2136','EJC2137','EJC2138','EJC2139','EJC2140','EJC2141','EJC2142','EJC2144','EJC2145','EJC2146','EJC2147','EJC2149','EJC2150','EJC2151','EJC2153','EJC2155','EJC2156','EJC2157','EJC2158','EJC2159','EJC2161','EJC2162','EJC2168','EJC2169','EJC2170','EJC2171','EJC2172','EJC2173','EJC2174','EJC2177','EJC2178','EJC2179','EJC2180','EJC2181','EJC2182','EJC2183','EJC2184','EJC2186','EJC2187','EJC2189','EJC2190'];
 const PURP = { GMTF: ['Por término inspección 120 horas','Por término inspección PMI I','Por término inspección PMI II','Aeronave nueva','Recepción de aeronave','Otro'],
   LMTF: ['Cambio de motor','Cambio de componente de controles de vuelo','Cambio de componentes del rotor principal o de cola','Track & Balance','Después de una inspección fase/PMI','Otro'] };
+/* PPM (pilotos de prueba de mantenimiento), apellidos y nombres; en orden alfabético en la lista */
+const PPM = ['ESPITIA SAENZ EDGAR RODRIGO','RODRÍGUEZ CACUA JUAN PABLO','CACERES CAMACHO CHRISTIAM','HERNANDEZ BERNAL CARLOS FELIPE','MORA GARCIA LUIS','RODRIGUEZ LOPEZ FABIAN GIOVANNI','CHAVEZ ZAMORA MILTON','DIAZ REYES DANNY ANDREY','GONZALEZ PUCHE CAMILO','HIGUERA URIBE ANGEL','HURTADO RODRIGUEZ MESIAS GENARO','MARTINEZ DELGADO DIEGO KAVIER','MONTAÑA RODRIGUEZ LUIS','PALECHOR RIVERA JUAN SEBASTIAN','PEREZ MESA ANDRES FELIPE','RODRIGUEZ ESCOBAR CHAD MICHAEL','ROMERO TRIANA KILIAN RENÉ','ROZO PINILLA FRANK ZAMIR','SIERRA RESTREPO ALEJANDRO','VALENCIA HOYOS JUAN ESTEBAN','LUCERO RODRIGUEZ JASSON DANILO','CARDONA RESTREPO EDDY RAUL','JIMENEZ MEJIA ARLEY'].sort((a, b) => a.localeCompare(b, 'es'));
+const OTRO_PPM = 'Otro (escribir a mano)';
 const UNITS = ['DAVAA','COMAV','BRIAV32','BRIAV33','BRIAV34','BAMAV2','BAOEA','BAAV2'];
 const GRADES = ['CT','MY','TC','CR','TO'];
 const MES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
@@ -345,6 +348,7 @@ function secCard(sec) {
 }
 function hdrView() {
   const h = S.h, opt = (arr, v) => arr.map(a => `<option ${a === v ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  const ppmSel = h._otherPpm ? OTRO_PPM : (PPM.includes(h.name) ? h.name : (h.name ? OTRO_PPM : ''));
   const acSel = h._other ? 'Otra' : (AC.includes(h.aircraft) ? h.aircraft : (h.aircraft ? 'Otra' : ''));
   return `<section class="card"><h2>Encabezado</h2><p class="lead">Datos de la aeronave, del PPM y del campo.</p><div class="grid">
     <label class="f"><b>Aircraft</b><select data-h="acsel"><option value="">—</option>${opt(AC, acSel)}<option ${acSel === 'Otra' ? 'selected' : ''}>Otra</option></select></label>
@@ -354,7 +358,8 @@ function hdrView() {
     <label class="f"><b>Purpose</b><select data-h="purpose"><option value="">—</option>${opt(PURP[h.ptype || 'GMTF'], h.purpose)}</select></label>
     ${h.purpose === 'Otro' ? `<label class="f"><b>Purpose (otro)</b><input data-h="pother" value="${esc(h.pother || '')}"></label>` : ''}
     <label class="f"><b>Grado PPM</b><select data-h="grade"><option value="">—</option>${opt(GRADES, h.grade)}</select></label>
-    <label class="f"><b>Apellidos y nombres PPM</b><input data-h="name" value="${esc(h.name || '')}" autocomplete="name"></label>
+    <label class="f"><b>Apellidos y nombres PPM</b><select data-h="ppmsel"><option value="">—</option>${opt(PPM, ppmSel)}<option ${ppmSel === OTRO_PPM ? 'selected' : ''}>${OTRO_PPM}</option></select></label>
+    ${ppmSel === OTRO_PPM ? `<label class="f"><b>PPM nuevo: apellidos y nombres</b><input data-h="name" value="${esc(h.name || '')}" autocomplete="name" placeholder="APELLIDOS NOMBRES"></label>` : ''}
     <label class="f"><b>Unidad</b><select data-h="unit"><option value="">—</option>${opt(UNITS, h.unit)}</select></label>
     <label class="f"><b>Ramp WGT (lb)</b><input inputmode="numeric" data-h="ramp" value="${esc(h.ramp || '')}"></label>
     <label class="f"><b>FAT (°C)</b><input inputmode="decimal" data-h="fat" value="${esc(h.fat ?? '')}"></label>
@@ -513,6 +518,7 @@ document.addEventListener('change', e => {
   if (t.tagName === 'SELECT' && t.dataset.h) {
     const k = t.dataset.h;
     if (k === 'acsel') { S.h._other = t.value === 'Otra'; S.h.aircraft = S.h._other ? '' : t.value; }
+    else if (k === 'ppmsel') { S.h._otherPpm = t.value === OTRO_PPM; S.h.name = S.h._otherPpm ? '' : t.value; }
     else S.h[k] = t.value;
     if (k === 'ptype') S.h.purpose = '';
     softRender();
