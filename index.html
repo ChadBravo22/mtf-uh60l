@@ -179,6 +179,43 @@ details.raw{margin-top:6px;font-size:13px}details.raw pre{white-space:pre-wrap;w
 .mom b{font-size:15px}.mom .kv{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute)}
 .mom .kv span b{color:var(--ink)}
 
+/* hallazgos: ADVERTENCIA / PRECAUCIÓN / NOTA, como en los manuales técnicos */
+:root{--adv:#AC0000;--advbg:light-dark(#FBE6E6,#3D1414);--prec:#F2C200;--precbg:light-dark(#FFF6D1,#3A3010);--precink:light-dark(#6B5200,#F2D35C);--nota:#1D5FA8;--notabg:light-dark(#E6EFFA,#13263D);--notaink:light-dark(#1D5FA8,#8DB8EC)}
+.warnR input,.warnR .calc{background:var(--advbg);border-color:var(--adv)}
+.warnB input,.warnB .calc{background:var(--notabg);border-color:var(--nota)}
+.wmsg.adv{background:var(--advbg);border-color:var(--adv);color:light-dark(#7A0000,#FFC9C9);font-weight:700}
+.wmsg.nota{background:var(--notabg);border-color:var(--nota)}
+.wmsg .lv{font:900 11px "Arial Black",Arial,sans-serif;letter-spacing:.06em;margin-right:6px}
+.chip .n.adv{background:var(--adv);color:#fff}.chip .n.nota{background:var(--nota);color:#fff}
+.sumbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+.sumbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:6px;text-decoration:none;border:2px solid;font:900 11px "Arial Black",Arial,sans-serif;letter-spacing:.05em;text-align:center}
+.sumbar a b{font:900 26px "Arial Black",Arial,sans-serif;line-height:1}
+.sumbar .adv{border-color:var(--adv);background:var(--advbg);color:light-dark(#7A0000,#FFC9C9)}
+.sumbar .prec{border-color:var(--prec);background:var(--precbg);color:var(--precink)}
+.sumbar .nota{border-color:var(--nota);background:var(--notabg);color:var(--notaink)}
+.sumbar .zero{opacity:.45}
+.legend{font-size:13px;color:var(--mute);margin:0 0 16px;padding:0;list-style:none;display:grid;gap:4px}
+.legend li{display:flex;gap:8px;align-items:baseline}.legend i{flex:none;width:10px;height:10px;border-radius:2px;transform:translateY(1px)}
+.grp{margin:18px 0 8px;font:900 13px "Arial Black",Arial,sans-serif;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;scroll-margin-top:110px}
+.fd{border:2px solid;border-radius:6px;margin:0 0 12px;overflow:hidden;background:var(--card)}
+.fd-h{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 10px;font:900 15px "Arial Black",Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.fd-h svg{width:18px;height:18px;flex:none}
+.fd-b{padding:12px 14px 14px}
+.fd-t{margin:0 0 8px;font-weight:700;font-size:16px;line-height:1.3;color:var(--tit)}
+.fd-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:14px}
+.fd-kv dt{color:var(--mute);font-weight:700}.fd-kv dd{margin:0;overflow-wrap:anywhere}
+.fd-r{font-size:13px;border-top:1px dashed var(--line);padding-top:8px}
+.fd-r b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:3px}
+.fd-r ol{margin:0;padding-left:20px}.fd-r li{margin:2px 0;overflow-wrap:anywhere}
+.fd-go{margin-top:10px;min-height:40px;padding:6px 14px}
+.fd.adv{border-color:var(--adv)}.fd.adv .fd-h{background:var(--adv);color:#fff}
+.fd.prec{border-color:var(--prec)}.fd.prec .fd-h{background:var(--prec);color:#000}
+.fd.nota{border-color:var(--nota)}.fd.nota .fd-h{background:var(--nota);color:#fff}
+.fd.adv .fd-b{background:var(--advbg)}.fd.prec .fd-b{background:var(--precbg)}.fd.nota .fd-b{background:var(--notabg)}
+.okall{display:flex;align-items:center;gap:10px;padding:14px;border:2px solid var(--oliva);border-radius:6px;font-weight:700}
+.flash{animation:flash 1.6s ease-out}@keyframes flash{0%{box-shadow:0 0 0 4px var(--menta)}100%{box-shadow:0 0 0 0 transparent}}
+@media(max-width:600px){.fd-kv{grid-template-columns:minmax(0,1fr)}.fd-kv dt{margin-top:4px}.fd-h{font-size:14px}.sumbar a b{font-size:22px}}
+
 /* alertas y diálogo */
 .alerts{padding:0;margin:0}
 .alerts li{margin:0 0 8px;padding:10px 12px;border:1px solid var(--amb);background:var(--ambbg);border-radius:4px;list-style:none}
@@ -219,7 +256,7 @@ iframe.pv{width:100%;height:60vh;border:1px solid var(--line);border-radius:4px;
 <script src="pdf-lib.min.js"></script>
 <script>
 {
-const { SECTIONS, ITEMS, TB_REG, VIB, CTX, MOMENTS, evaluate, buildPDF, num, fmt } = MTF;
+const { SECTIONS, ITEMS, TB_REG, VIB, CTX, MOMENTS, LVL, evaluate, buildPDF, num, fmt } = MTF;
 const KEY = 'mtf-uh60l-v1';
 const AC = ['EJC2100','EJC2101','EJC2102','EJC2103','EJC2104','EJC2105','EJC2106','EJC2135','EJC2136','EJC2137','EJC2138','EJC2139','EJC2140','EJC2141','EJC2142','EJC2144','EJC2145','EJC2146','EJC2147','EJC2149','EJC2150','EJC2151','EJC2153','EJC2155','EJC2156','EJC2157','EJC2158','EJC2159','EJC2161','EJC2162','EJC2168','EJC2169','EJC2170','EJC2171','EJC2172','EJC2173','EJC2174','EJC2177','EJC2178','EJC2179','EJC2180','EJC2181','EJC2182','EJC2183','EJC2184','EJC2186','EJC2187','EJC2189','EJC2190'];
 const PURP = { GMTF: ['Por término inspección 120 horas','Por término inspección PMI I','Por término inspección PMI II','Aeronave nueva','Recepción de aeronave','Otro'],
@@ -242,7 +279,7 @@ const SEC_OF_VIEW = { tko: ['bt','at','cl'] };
 function chips() {
   const nw = E.warn.length;
   document.getElementById('chips').innerHTML = VIEWS.map(([id, t]) =>
-    `<button class="chip" type="button" data-v="${id}" aria-current="${id === cur}">${esc(t)}${id === 'al' && nw ? `<span class="n">${nw}</span>` : ''}</button>`).join('');
+    `<button class="chip" type="button" data-v="${id}" aria-current="${id === cur}">${esc(t)}${id === 'al' && nw ? `<span class="n ${E.count.adv ? 'adv' : E.count.prec ? '' : 'nota'}">${nw}</span>` : ''}</button>`).join('');
   const all = Object.values(ITEMS).filter(i => !i.dual && SECTIONS.find(s => s.id === i.sec).id !== 'eco');
   const done = all.filter(i => S.m[i.id] && S.m[i.id] !== '-').length;
   document.getElementById('prog').style.width = Math.round(done / all.length * 100) + '%';
@@ -261,12 +298,16 @@ function fieldInput(f, it) {
   }
   const hasV = (S.v[f.k] ?? '') !== '' || S.ill[f.k];
   const dis = it && (S.m[it.id] || '-') === '-' && !hasV ? 'disabled' : '';
-  const cls = (E.fieldWarn[f.k] ? 'warn' : '') + (S.ill[f.k] ? ' ill' : '');
+  const cls = wcls(f.k) + (S.ill[f.k] ? ' ill' : '');
   return `<label class="${cls}"><input inputmode="decimal" data-k="${esc(f.k)}" value="${esc(S.v[f.k] ?? '')}" ${dis} aria-label="${esc((it ? it.t : '') + ' ' + f.u)}"> ${esc(f.u)}${S.src[f.k] ? ' <span class="cam" title="Leído de la foto">📷</span>' : ''}</label>`;
 }
+/* nivel del hallazgo de un campo: los datos no legibles y las fotos distintas ya tienen su propio aviso */
+function fLvl(k) { const l = E.fieldLvl[k]; return !l || (l === 'nota' && (S.ill[k] || S.conf[k])) ? '' : l; }
+function wcls(k) { return { adv: 'warnR', prec: 'warn', nota: 'warnB' }[fLvl(k)] || ''; }
+function wmsg(k) { const l = fLvl(k); return l ? `<div class="wmsg ${l}"><span class="lv">${LVL[l].t}</span>${esc(E.fieldWarn[k])} <small>(detalle en Alertas)</small></div>` : ''; }
 function extras(keys) {
   return keys.map(k => [
-    E.fieldWarn[k] ? `<div class="wmsg">⚠ ${esc(E.fieldWarn[k])}</div>` : '',
+    wmsg(k),
     S.ill[k] ? `<div class="rmsg">DATO NO LEGIBLE</div>` : '',
     S.conf[k] ? `<div class="conf">Fotos no coinciden: ${[S.conf[k].a, S.conf[k].b].map((x, i) => `<button type="button" data-conf="${esc(k)}" data-val="${esc(x)}" aria-pressed="${String(+S.v[k] === +x)}">Foto ${i + 1}: ${esc(fmt(x, 1))}</button>`).join('')}</div>` : ''
   ].join('')).join('');
@@ -324,10 +365,10 @@ function hdrView() {
   </div></section>`;
 }
 function p2View() {
-  const v = S.v, c = E.calc, inp = (k, ph, mode) => `<input inputmode="${mode || 'decimal'}" data-k="${k}" value="${esc(v[k] ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} class="${E.fieldWarn[k] ? 'warn' : ''}" aria-label="${esc(k)}">`;
+  const v = S.v, c = E.calc, inp = (k, ph, mode) => `<input inputmode="${mode || 'decimal'}" data-k="${k}" value="${esc(v[k] ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} class="${wcls(k)}" aria-label="${esc(k)}">`;
   const eco = SECTIONS.find(s => s.id === 'eco');
   const lastOpts = k => `<select data-k="${k}"><option value="">—</option>${Array.from({ length: 12 }, (_, i) => (1 - i / 100).toFixed(2)).map(x => `<option ${v[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
-  const w = keys => keys.map(k => E.fieldWarn[k] ? `<div class="wmsg">⚠ ${esc(E.fieldWarn[k])}</div>` : '').join('');
+  const w = keys => keys.map(wmsg).join('');
   return `<section class="card"><h2>Engine Check Out Procedures</h2><p class="lead">Abiertas para ambos motores; marque solo las que se ejecutaron.</p>
     <div class="scroll"><table class="t"><thead><tr><th>Procedimiento</th><th>#1</th><th>#2</th></tr></thead><tbody>${eco.items.map(it => `<tr><td>${esc(it.t)}${['1', '2'].map(e => S.m[it.id + '_' + e] === 'x' ? `<textarea rows="2" data-note="${it.id}_${e}" placeholder="Deficiencia motor #${e}">${esc(S.note[it.id + '_' + e] || '')}</textarea>` : '').join('')}</td><td>${seg(it.id + '_1', S.m[it.id + '_1'])}</td><td>${seg(it.id + '_2', S.m[it.id + '_2'])}</td></tr>`).join('')}</tbody></table></div></section>
   <section class="card"><h2>Main Rotor Track and Balance</h2><p class="lead">Pegue el reporte del equipo de vibraciones o digite a mano. Trk Sprd (mm) se digita a mano. Límites: Gnd Bal 0,2 · A+B 0,25 · A−B 0,2 ips.</p>
@@ -347,13 +388,13 @@ function p2View() {
     ${num(v.c3fat) !== null && num(v.c3fat) <= -14 ? `<label class="f"><b>TGTref Fig. 7 (°C)</b>${inp('mp_tgtref' + e)}</label><label class="f"><b>TGT indicada (°C)</b>${inp('mp_tgt' + e)}</label>` : ''}
     <label class="f"><b>Último ETF registrado</b>${lastOpts('mp_last' + e)}</label>
     ${mpSteps(e)}${w(['mp_etf' + e, 'mp_tgtref' + e])}</div>`).join('')}</div>
-    <ol class="steps atf"><li><span>ATF = promedio de los dos ETF</span><b>${c.atf === undefined ? '—' : esc(fmt(c.atf, 2))}</b><small>${c.atf === undefined ? 'Se calcula cuando ambos motores tienen ETF.' : esc(c.atfDet) + (c.atf >= 0.9 ? ' · cumple (≥ 0,90)' : ' · NO cumple (mín. 0,90)')}</small></li></ol>${w(['mp_atf'])}</section>`;
+    <ol class="steps atf" id="mp-atf"><li><span>ATF = promedio de los dos ETF</span><b>${c.atf === undefined ? '—' : esc(fmt(c.atf, 2))}</b><small>${c.atf === undefined ? 'Se calcula cuando ambos motores tienen ETF.' : esc(c.atfDet) + (c.atf >= 0.9 ? ' · cumple (≥ 0,90)' : ' · NO cumple (mín. 0,90)')}</small></li></ol>${w(['mp_atf'])}</section>`;
   function mpSteps(e) {
     const adj = c['mp_adj' + e], str = c['mp_str' + e], etf = c['mp_etf' + e], last = num(v['mp_last' + e]);
     const st = (t, val, det, cls) => `<li class="${cls || ''}"><span>${t}</span><b>${val === undefined || val === null ? '—' : val}</b><small>${det}</small></li>`;
     const ok = etf === undefined ? '' : etf >= 0.85 ? 'cumple (≥ 0,85)' : 'NO cumple (mín. 0,85) → Troubleshooting WP 0075';
     const drop = etf !== undefined && last !== null ? ` · Variación vs. último ${fmt(last, 2)}: ${fmt(last - etf, 2)} ${last - etf > 0.05 ? '(> 0,05 → Troubleshooting WP 0075)' : '(≤ 0,05, aceptable)'}` : '';
-    return `<ol class="steps ${E.fieldWarn['mp_etf' + e] ? 'warn' : ''}">
+    return `<ol class="steps ${E.fieldWarn['mp_etf' + e] ? 'warn' : ''}" id="mp-etf${e}">
       ${st('TRQadj = TRQobs × TSF', adj !== undefined ? esc(fmt(adj, 1)) + ' %' : null, adj !== undefined ? esc(c['mp_adjDet' + e]) : 'Digite TRQobs y TSF.')}
       ${st('TTV (Fig. 12, con PA y FAT)', c.ttv ? esc(fmt(c.ttv, 1)) + ' %' : null, c.ttv ? 'Interpolado arriba' : 'Falta PA y/o FAT.')}
       ${st('STR = TRQadj ÷ TTV', str !== undefined ? esc(fmt(str, 3)) : null, str !== undefined ? esc(c['mp_strDet' + e]) : 'Requiere TRQadj y TTV.')}
@@ -368,9 +409,59 @@ function remView() {
     return `<label class="f" style="margin-bottom:12px"><b>${esc(t)}</b>${auto.length ? `<span class="calc">${auto.map(esc).join('<br>')}</span>` : ''}<textarea rows="3" data-rem="${k}">${esc(S.rem[k] || '')}</textarea></label>`;
   }).join('')}<p class="lead">Firma: <b>${esc([S.h.grade, (S.h.name || '').toUpperCase()].filter(Boolean).join(' ') || '—')}</b> (sale del encabezado).</p></section>`;
 }
+const ICON = {
+  adv: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2z" fill="currentColor"/><path d="M11 9h2v6h-2zM11 16.5h2v2h-2z" fill="#AC0000"/></svg>',
+  prec: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 9h2v6h-2zM11 16.5h2v2h-2z" fill="currentColor"/></svg>',
+  nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M11 10h2v8h-2zM11 6h2v2h-2z" fill="currentColor"/></svg>'
+};
+const GRP = { adv: 'Advertencias', prec: 'Precauciones', nota: 'Notas' };
+function findingHTML(w, i) {
+  const kv = [['Hallado', w.val], ['Límite', w.lim], ['Dónde', w.loc], ['Acción', w.act]].filter(x => x[1]);
+  return `<article class="fd ${w.lvl}" aria-label="${esc(LVL[w.lvl].t + ': ' + w.t)}">
+    <div class="fd-h">${ICON[w.lvl]}<span>${LVL[w.lvl].t}</span></div>
+    <div class="fd-b"><p class="fd-t">${esc(w.t)}</p>
+      <dl class="fd-kv">${kv.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
+      <div class="fd-r"><b>Referencias</b><ol>${w.ref.filter(r => r !== 'Hoja MTF: ' + w.loc).map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
+      ${goView(w.go) ? `<button class="btn ghost fd-go" type="button" data-go="${i}">Ir al ítem en la hoja</button>` : ''}
+    </div></article>`;
+}
 function alView() {
-  return `<section class="card"><h2>Alertas (${E.warn.length})</h2><p class="lead">Valores fuera de límite según TM 1-1520-237-10 Cap. 5, MTF y Quick Reference. La marca ✓/X la decide el PPM. Si el límite exige anotación, registre en DA Form 2408-13-1.</p>
-    ${E.warn.length ? `<ul class="alerts">${E.warn.map(w => `<li>${esc(w.msg)}<small>${esc(w.ref)}</small></li>`).join('')}</ul>` : '<p>Sin anomalías.</p>'}</section>`;
+  const c = E.count, lv = ['adv', 'prec', 'nota'];
+  return `<section class="card"><h2>Alertas</h2>
+    <nav class="sumbar" aria-label="Resumen de hallazgos">${lv.map(l => `<a class="${l}${c[l] ? '' : ' zero'}" href="#g-${l}" data-jump="g-${l}"><b>${c[l]}</b>${LVL[l].t}</a>`).join('')}</nav>
+    <ul class="legend">
+      <li><i style="background:var(--adv)"></i><span><b>ADVERTENCIA:</b> límite del TM 1-1520-237-10 Cap. 5 excedido (rango rojo) o arranque a abortar. Anotar en DA Form 2408-13-1; la aeronave no vuela hasta la acción correctiva (par. 5-3).</span></li>
+      <li><i style="background:var(--prec)"></i><span><b>PRECAUCIÓN:</b> fuera del criterio del TM 1-1520-237-MTF o del Quick Reference, o en rango amarillo del Cap. 5. Requiere ajuste, troubleshooting o anotación.</span></li>
+      <li><i style="background:var(--nota)"></i><span><b>NOTA:</b> información para el PPM: datos faltantes o no legibles, fotos que no coinciden, ítems con X sin descripción.</span></li>
+    </ul>
+    ${E.warn.length ? lv.filter(l => c[l]).map(l => `<h3 class="grp" id="g-${l}">${GRP[l]} (${c[l]})</h3>${E.warn.map((w, i) => w.lvl === l ? findingHTML(w, i) : '').join('')}`).join('')
+      : `<div class="okall">Sin hallazgos: ningún valor digitado o leído está fuera de límite.</div>`}
+    <p class="lead" style="margin-top:14px"><small>La app compara los valores con los límites; la marca ✓ o X y la decisión de aceptar la aeronave son del PPM.</small></p></section>`;
+}
+/* vista y elemento de la hoja donde está el dato de un hallazgo */
+function goView(key) {
+  if (!key) return null;
+  const vOf = sec => ({ bt: 'tko', at: 'tko', cl: 'tko', eco: 'p2' }[sec] || sec);
+  let m;
+  if ((m = key.match(/^mom:(\w+)$/))) return { view: vOf(m[1]), sel: '.photo' };
+  if ((m = key.match(/^item:(\w+)$/))) return ITEMS[m[1]] ? { view: vOf(ITEMS[m[1]].sec), sel: '#it-' + m[1] } : null;
+  if (key === 'p2') return { view: 'p2' };
+  if (/^tx_/.test(key)) return { view: 'taxi', sel: `[data-k="${key}"]` };
+  if ((m = key.match(/^mp_(etf\d|atf)$/))) return { view: 'p2', sel: '#mp-' + m[1] };
+  if ((m = key.match(/^note:(.+)$/))) return { view: 'p2', sel: `[data-note="${m[1]}"]` };
+  const it = Object.values(ITEMS).find(x => x.f.some(f => f.k === key));
+  if (it) return { view: vOf(it.sec), sel: `[data-k="${key}"]`, alt: '#it-' + it.id };
+  if (/^(tb_|v\d|hit_|mp_)/.test(key)) return { view: 'p2', sel: `[data-k="${key}"]` };
+  return null;
+}
+function goTo(w) {
+  const g = goView(w.go); if (!g) return;
+  cur = g.view; render();
+  const el = (g.sel && document.querySelector(g.sel)) || (g.alt && document.querySelector(g.alt));
+  if (!el) { window.scrollTo(0, 0); return; }
+  const box = el.closest('.it, label, .photo, td, ol') || el;
+  box.scrollIntoView({ block: 'center' }); box.classList.add('flash'); setTimeout(() => box.classList.remove('flash'), 1700);
+  if (el.matches('input:not([disabled]), textarea')) el.focus({ preventScroll: true });
 }
 function render() {
   E = evaluate(S); chips();
@@ -396,6 +487,8 @@ document.getElementById('chips').addEventListener('click', e => { const b = e.ta
 document.addEventListener('click', e => {
   const mb = e.target.closest('[data-mark]');
   if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
+  const gb = e.target.closest('[data-go]'); if (gb) { const w = E.warn[+gb.dataset.go]; if (w) goTo(w); return; }
+  const jb = e.target.closest('[data-jump]'); if (jb) { e.preventDefault(); const t = document.getElementById(jb.dataset.jump); if (t) t.scrollIntoView({ block: 'start' }); return; }
   const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; softRender(); return; }
   const rd = e.target.closest('[data-read]'); if (rd) { readPhotos(rd.dataset.read); return; }
   if (e.target.closest('[data-tbread]')) { const ta = document.querySelector('[data-tbtext]'); TBTXT = ta ? ta.value : ''; TBP = TBTXT.trim() ? tbParse(TBTXT) : null; render(); return; }
@@ -665,7 +758,7 @@ document.getElementById('bPdf').addEventListener('click', () => {
   box.innerHTML = `<h2>Validación antes del PDF</h2>
     ${noNote.length ? `<p class="rmsg">Hay ${noNote.length} ítem(s) con X sin descripción. Complete la nota: es obligatoria.</p>` : ''}
     ${ill.length ? `<p class="rmsg">${ill.length} dato(s) quedaron como NO LEGIBLE.</p>` : ''}
-    ${E.warn.length ? `<p>⚠ ${E.warn.length} alerta(s) de límites. Revise la pestaña Alertas.</p>` : ''}
+    ${E.warn.length ? `<p>Hallazgos: ${['adv', 'prec', 'nota'].filter(l => E.count[l]).map(l => `<b style="color:${l === 'adv' ? 'var(--adv)' : l === 'prec' ? 'var(--precink)' : 'var(--notaink)'}">${E.count[l]} ${LVL[l].t}</b>`).join(' · ')}. Revíselos en la pestaña Alertas.</p>` : ''}
     <p><b>${pend.length}</b> ítem(s) siguen en "–". Confirme que no aplican:</p>
     ${Object.entries(groups).map(([s, l]) => `<details><summary><b>${esc(s)}</b> (${l.length})</summary><ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('')}
     <div class="acts"><button class="btn ghost" data-close type="button">Volver a la hoja</button><button class="btn" id="okPdf" type="button" ${noNote.length ? 'disabled' : ''}>Confirmo y genero el PDF</button></div><div id="pdfOut"></div>`;
@@ -690,6 +783,5 @@ async function makePDF() {
 render();
 }
 </script>
-<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
-</body>
+<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body>
 </html>

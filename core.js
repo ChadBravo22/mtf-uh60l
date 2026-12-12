@@ -234,37 +234,115 @@ const MOMENTS = {
     { id: 'mc145', t: '145 KIAS', ph: 'flt', map: { c6: 'ias' } },
     { id: 'mcvh', t: 'Vh', ph: 'flt', map: { c7d: 'stab' } }]
 };
-/* Límites por fase para los valores de contexto (TM-10 Cap. 5 y MTF) */
-const PHASE = {
-  idle: { xp: [20, 30, 'XMSN Oil Press en IDLE 20–30 psi'], op1: [22, 100, 'Eng Oil Press mín. 22 psi'], op2: [22, 100, 'Eng Oil Press mín. 22 psi'],
-    tgt1: [null, 851, 'TGT de arranque ≤ 851 °C'], tgt2: [null, 851, 'TGT de arranque ≤ 851 °C'], xt: [null, 105, 'XMSN Oil Temp ≤ 105 °C'],
-    ot1: [null, 135, 'Eng Oil Temp ≤ 135 °C'], ot2: [null, 135, 'Eng Oil Temp ≤ 135 °C'] },
-  flt: { xp: [30, 65, 'XMSN Oil Press 30–65 psi (estable 45–60)'], xt: [null, 105, 'XMSN Oil Temp ≤ 105 °C'],
-    op1: [26, 100, 'Eng Oil Press 26–100 psi'], op2: [26, 100, 'Eng Oil Press 26–100 psi'], ot1: [null, 135, 'Eng Oil Temp ≤ 135 °C'], ot2: [null, 135, 'Eng Oil Temp ≤ 135 °C'],
-    tgt1: [null, 810, 'TGT ≤ 810 °C continuo'], tgt2: [null, 810, 'TGT ≤ 810 °C continuo'], ng1: [null, 105, 'Ng ≤ 105 % (Addendum)'], ng2: [null, 105, 'Ng ≤ 105 % (Addendum)'],
-    trq1: [null, 120, 'TRQ ≤ 100 % (>80 KIAS) / 120 % (≤80 KIAS)'], trq2: [null, 120, 'TRQ ≤ 100 % (>80 KIAS) / 120 % (≤80 KIAS)'],
-    nr: [95, 101, '%RPM R 95–101 %'], np1: [95, 101, '%RPM 1 95–101 %'], np2: [95, 101, '%RPM 2 95–101 %'] },
-  auto: { nr: [90, 110, '%RPM R autorrotación 90–105 % (máx. 110 %)'] }
+/* ---------- referencias y severidad de hallazgos ----------
+   Niveles, como en los manuales técnicos:
+   ADVERTENCIA (adv, rojo)   = límite operacional del TM 1-1520-237-10 Cap. 5 excedido (rango rojo) o arranque a abortar.
+                               TM-10 par. 5-3: anotar en DA Form 2408-13-1; no vuela hasta la acción correctiva.
+   PRECAUCIÓN (prec, amarillo) = fuera del criterio de aceptación del TM 1-1520-237-MTF / Quick Reference, o en rango
+                               amarillo (precaución) del Cap. 5. Requiere ajuste, troubleshooting o anotación.
+   NOTA (nota, azul)         = información para el PPM: datos faltantes, no legibles, fotos que no coinciden, X sin nota,
+                               chequeo fuera de la condición de prueba. */
+const LVL = { adv: { rank: 0, t: 'ADVERTENCIA' }, prec: { rank: 1, t: 'PRECAUCIÓN' }, nota: { rank: 2, t: 'NOTA' } };
+const REF = {
+  tm10: 'TM 1-1520-237-10 (C2, 28NOV2025), Cap. 5',
+  cdu: 'TM 1-1520-237-10, Cap. 5, Fig. 5-2 (límites de instrumentos, CDU)',
+  pdu: 'TM 1-1520-237-10, Cap. 5, Fig. 5-2 (límites de instrumentos, PDU)',
+  p53: 'TM 1-1520-237-10, par. 5-3 (límite excedido: anotación en DA Form 2408-13-1)',
+  ng: 'Addendum H-60-26-AMAM-01 (Ng Limits Update)',
+  qr: 'UH-60 Maintenance Quick Reference (10DIC2017) · TM 1-6625-724-13&P, IPS Limits',
+  wp132: 'UH-60 Maintenance Quick Reference, WP 0132 (Maximum Power, T701C/D)',
+  wp75: 'Troubleshooting WP 0075',
+  sheet2: 'Hoja MTF pág. 2 (límite impreso)'
 };
-PHASE.auto = Object.assign({}, PHASE.flt, { nr: PHASE.auto.nr, trq1: [null, null, ''], trq2: [null, null, ''] });
+const PARTS = { BSE: 'Before Starting Engines', SE: 'Starting Engines', RU: 'Run-Up', Hover: 'Hover', Cruise: 'Cruise', ES: 'Engine Shutdown' };
+/* Párrafo del TM 1-1520-237-MTF de cada ítem de la hoja (de las notas de límites por ítem) */
+const MTF_PAR = { b4: 'BSE 8', b5: 'BSE 9', b6: 'BSE 11', b7: 'BSE 15', b8: 'BSE 17', b8a: 'BSE 17c', b9: 'BSE 18', b10: 'BSE 19', b11b: 'BSE 21b',
+  b11c1: 'BSE 21c', b11c2: 'BSE 21c', b11c3: 'BSE 21c', b11c4: 'BSE 21c', b11d1: 'BSE 21d', b11e1: 'BSE 21g', b11e2: 'BSE 21g', b11f: 'BSE 21h', b11g: 'BSE 21i',
+  b12: 'BSE 24', b13: 'BSE 26', b14: 'BSE 28', b15: 'BSE 29', s3a: 'SE 19', s5a: 'SE 19', s3b: 'SE 20a', s5b: 'SE 20a', s3c: 'SE 20b', s5c: 'SE 20b, 24',
+  s3d: 'SE 21', s5d: 'SE 21', s4: 'SE 22', s8: 'SE 29a', s10a: 'SE 29b-c', s10b: 'SE 29b-c', r1: 'RU 1', r2: 'RU 2', r3: 'RU 3', r4: 'RU 4', r5: 'RU 5',
+  r6a1: 'RU 6a', r6a2: 'RU 6a', h1a: 'Hover 2b', h1b: 'Hover 2c', h2: 'Hover 3', h3: 'Hover 3', h4: 'Hover 4', h5: 'Hover 5', h6: 'Hover 6',
+  c1a5: 'Cruise 1b', c2a1: 'Cruise 2b', c2a2: 'Cruise 2b', c2b: 'Cruise 2d', c3: 'Cruise 3', c3c: 'Cruise 3', c4: 'Cruise 3', c5b: 'Cruise 4', c5e: 'Cruise 4',
+  c6b: 'Cruise 5', c7a: 'Cruise 6a', c7b: 'Cruise 6b', c7c: 'Cruise 6c', c7d: 'Cruise 6d', c8g2: 'Cruise 7b', d1: 'ES 21' };
+const mtfRef = id => { const p = MTF_PAR[id]; if (!p) return null; const [a, ...b] = p.split(' '); return `TM 1-1520-237-MTF, ${PARTS[a] || a}, paso ${b.join(' ')}`; };
 
-/* ---------- evaluación (cálculos derivados y anomalías) ---------- */
+/* Ubicación en la hoja de cada ítem: "BEFORE STARTING ENGINES 11c(1) · Pitch Fwd / Aft" */
+const SEC_NAME = { prior: 'Prior to MTF', bse: 'Before Starting Engines', se: 'Starting Engines', ru: 'Run-Up', taxi: 'Taxi', hover: 'Hover', bt: 'Before Takeoff', at: 'After Takeoff', cl: 'Climb', cr: 'Cruise', sd: 'Engine Shutdown', eco: 'Engine Check Out' };
+const ITEM_NUM = {}, FIELD_ITEM = {};
+SECTIONS.forEach(s => { const st = []; s.items.forEach(it => {
+  const n = String(it.n || '').replace(/\.$/, ''), lv = it.sub || 0; st[lv] = n; st.length = lv + 1;
+  ITEM_NUM[it.id] = st.join(''); it.f.forEach(f => FIELD_ITEM[f.k] = it);
+}); });
+const itemLoc = it => `${SEC_NAME[it.sec] || it.sec} ${ITEM_NUM[it.id] || ''} · ${it.t}`.replace(/\s+/g, ' ').trim();
+function fieldLoc(k) {
+  const it = FIELD_ITEM[k]; if (it) return itemLoc(it);
+  let m;
+  if ((m = k.match(/^tx_(\w+?)(\d)$/))) { const g = ITEMS.t1.grid.find(x => x[0] === m[1]); return `Taxi 1 · Systems Instruments · ${g ? g[1].replace(/^\w\.\s*/, '') : m[1]}${['xt', 'xp'].includes(m[1]) ? '' : ' ENG' + m[2]}`; }
+  if ((m = k.match(/^tb_(ab|amb|trk)(\d)$/))) return `Pág. 2 · Main Rotor Track and Balance · ${TB_REG[+m[2]]} ${{ ab: 'A+B', amb: 'A−B', trk: 'Trk Sprd' }[m[1]]}`;
+  const vb = VIB.find(x => x[0] === k); if (vb) return `Pág. 2 · Vibration Data · ${vb[1].replace(/\s*\(.*\)/, '')}`;
+  if ((m = k.match(/^hit_.*?(\d)$/))) return `Pág. 2 · IVHMS HIT Baseline · Motor #${m[1]}`;
+  if ((m = k.match(/^mp_\D+(\d)$/))) return `Pág. 2 · Maximum Power Data · Motor #${m[1]}`;
+  if (k === 'mp_atf') return 'Pág. 2 · Maximum Power Data · ATF';
+  return k;
+}
+
+/* Límites por fase para los valores leídos de las fotos (TM-10 Cap. 5, Fig. 5-2).
+   g = rango normal (verde) · y = hasta dónde llega el rango de precaución (amarillo). Fuera de g → PRECAUCIÓN; fuera de y → ADVERTENCIA. */
+const B = (g, y, txt, refs) => ({ g, y, txt, refs });
+const LIM = {
+  xpIdle: B([20, 30], [20, 130], 'IDLE 20–30 psi (criterio de la app 07DIC2026) · rojo < 20 / > 130 psi', [REF.cdu, 'TM 1-1520-237-MTF, Starting Engines, paso 22', 'TM 1-1520-237-10, par. 5-7a']),
+  xp: B([30, 65], [20, 130], 'normal 30–65 psi · amarillo 20–30 / 65–130 · rojo < 20 / > 130 psi', [REF.cdu, 'TM 1-1520-237-10, par. 5-7a']),
+  xt: B([null, 105], [null, 140], 'normal ≤ 105 °C · amarillo 105–140 · rojo > 140 °C', [REF.cdu, 'TM 1-1520-237-10, par. 5-7c']),
+  opIdle: B([22, 100], [22, 120], 'IDLE mín. 22 psi · amarillo 100–120 · rojo < 22 / > 120 psi', [REF.cdu, 'TM 1-1520-237-MTF, Starting Engines, paso 21']),
+  op: B([26, 100], [22, 120], 'normal 26–100 psi · amarillo 22–26 / 100–120 (5 min) · rojo < 22 / > 120 psi', [REF.cdu]),
+  ot: B([null, 135], [null, 150], 'normal ≤ 135 °C · amarillo 135–150 (30 min) · rojo > 150 °C', [REF.cdu]),
+  tgtStart: B([null, 851], [null, 851], 'arranque ≤ 851 °C (abortar el arranque)', ['TM 1-1520-237-MTF, Starting Engines, pasos 16–17', REF.cdu]),
+  tgt: B([null, 810], [null, 903], 'continuo ≤ 810 °C · 810–851 (30 min) · 851–878 (10 min) · 878–903 (2,5 min) · rojo > 903 °C', [REF.cdu]),
+  tgtMax: B([null, 903], [null, 903], 'Maximum Power / TGT Limiter: limitador 866 ± 9 °C (10 min) · 891 ± 10 °C (2,5 min) · rojo > 903 °C', [REF.cdu, 'TM 1-1520-237-MTF, Cruise, paso 3']),
+  ng: B([null, 105], [null, 106], 'continuo ≤ 105 % · 105–106 % transitorio 12 s · rojo > 106 %', [REF.ng, REF.cdu]),
+  trq100: B([null, 100], [null, 144], 'doble motor > 80 KIAS ≤ 100 % · transitorio 10 s hasta 144 % · rojo > 144 %', [REF.pdu]),
+  trq120: B([null, 120], [null, 144], 'doble motor ≤ 80 KIAS ≤ 120 % · transitorio 10 s hasta 144 % · rojo > 144 %', [REF.pdu]),
+  nr: B([95, 101], [91, 107], 'normal 95–101 % · transitorio 91–95 / 101–107 % · rojo < 91 / > 107 %', [REF.pdu]),
+  nrAuto: B([90, 105], [90, 120], 'autorrotación 90–105 % · 105–110 % transitorio · MTP hasta 120 % en el chequeo · fuera de 90–120 % = rojo', [REF.pdu, 'TM 1-1520-237-10, par. 5-6b', 'TM 1-1520-237-MTF, Cruise, paso 1b'])
+};
+const PHASE = {
+  idle: { xp: LIM.xpIdle, op1: LIM.opIdle, op2: LIM.opIdle, tgt1: LIM.tgtStart, tgt2: LIM.tgtStart, xt: LIM.xt, ot1: LIM.ot, ot2: LIM.ot },
+  flt: { xp: LIM.xp, xt: LIM.xt, op1: LIM.op, op2: LIM.op, ot1: LIM.ot, ot2: LIM.ot, tgt1: LIM.tgt, tgt2: LIM.tgt, ng1: LIM.ng, ng2: LIM.ng,
+    trq1: LIM.trq120, trq2: LIM.trq120, nr: LIM.nr, np1: LIM.nr, np2: LIM.nr }
+};
+PHASE.auto = Object.assign({}, PHASE.flt, { nr: LIM.nrAuto, trq1: null, trq2: null });
+const outOf = (x, r) => (r[0] !== null && x < r[0]) || (r[1] !== null && x > r[1]);
+
+/* ---------- evaluación (cálculos derivados y hallazgos) ---------- */
 function evaluate(S) {
-  const v = S.v, out = { calc: {}, warn: [], fieldWarn: {} };
-  const W = (key, msg, ref) => { out.warn.push({ key, msg, ref }); out.fieldWarn[key] = msg; };
+  const v = S.v, out = { calc: {}, warn: [], fieldWarn: {}, fieldLvl: {}, count: { adv: 0, prec: 0, nota: 0 } };
+  /* W(clave, nivel, {t: título del error, val, lim, act, ref:[...], loc}) */
+  const W = (key, lvl, o) => {
+    const ref = (o.ref || []).filter(Boolean);
+    const msg = o.t + (o.val ? `: ${o.val}` : '') + (o.lim ? ` (límite ${o.lim})` : '');
+    out.warn.push({ key, lvl, t: o.t, val: o.val || '', lim: o.lim || '', act: o.act || '', loc: o.loc || fieldLoc(key), ref, msg, go: o.go || key });
+    out.count[lvl]++;
+    if (!out.fieldLvl[key] || LVL[lvl].rank < LVL[out.fieldLvl[key]].rank) { out.fieldWarn[key] = msg; out.fieldLvl[key] = lvl; }
+  };
+  const ACT53 = 'Anotar en DA Form 2408-13-1 (límite, rango y tiempo fuera de límite). La aeronave no vuela hasta la acción correctiva.';
   // DA encabezado
   out.calc.hdrDA = C.da(S.h.pa, S.h.fat);
-  // límites por campo
+  // límites por campo (criterio de aceptación del MTF)
+  const SPEED = ['c1', 'c2', 'c5', 'c6'], OILP = ['s3d', 's5d'];
   SECTIONS.forEach(s => s.items.forEach(it => it.f.forEach(f => {
     const x = num(v[f.k]); if (x === null || !f.lim) return;
-    if ((f.lim.min !== undefined && x < f.lim.min) || (f.lim.max !== undefined && x > f.lim.max))
-      W(f.k, `${it.t}: ${fmt(x, 1)} ${f.u} fuera de ${f.lim.txt}`, 'TM 1-1520-237-MTF');
+    if (!((f.lim.min !== undefined && x < f.lim.min) || (f.lim.max !== undefined && x > f.lim.max))) return;
+    const u = ['#1', '#2'].includes(f.u) ? '' : ' ' + f.u, base = { val: `${fmt(x, 1)}${u}`, lim: f.lim.txt, loc: itemLoc(it) };
+    const sheet = `Hoja MTF: ${itemLoc(it)}`;
+    if (SPEED.includes(f.k)) W(f.k, 'nota', Object.assign(base, { t: 'Velocidad fuera de la condición de prueba', act: 'El chequeo de este punto se hace a esa velocidad. Verifique el dato o repita el punto.', ref: [sheet, 'TM 1-1520-237-MTF, Cruise'] }));
+    else if (OILP.includes(f.k)) W(f.k, 'adv', Object.assign(base, { t: 'Presión de aceite del motor bajo el mínimo', act: 'Rango rojo del Cap. 5. ' + ACT53, ref: [sheet, mtfRef(it.id), REF.cdu, REF.p53] }));
+    else W(f.k, 'prec', Object.assign(base, { t: `${it.t.replace(/\s*\(.*\)$/, '')} fuera del criterio del MTF`, act: 'Fuera del criterio de aceptación. Marque X, describa la deficiencia y coordine el ajuste o troubleshooting.', ref: [sheet, mtfRef(it.id) || 'TM 1-1520-237-MTF'] }));
   })));
-  const pair = (a, b, lim, txt) => { const x = num(v[a]), y = num(v[b]); if (x !== null && y !== null && Math.abs(x - y) > lim) W(b, txt + ` (${fmt(x, 1)} / ${fmt(y, 1)})`, 'TM 1-1520-237-MTF'); };
-  pair('s3c', 's5c', 3, 'Idle Speed: Ng #1 y #2 difieren más de 3 %');
-  pair('r1a', 'r1b', 5, 'Torque #1/#2 difieren más de 5 %');
+  const pair = (a, b, lim, t, id) => { const x = num(v[a]), y = num(v[b]); if (x !== null && y !== null && Math.abs(x - y) > lim) W(b, 'prec', { t, val: `#1 ${fmt(x, 1)} / #2 ${fmt(y, 1)} (diferencia ${fmt(Math.abs(x - y), 1)})`, lim: `≤ ${lim} %`, act: 'Fuera del criterio de aceptación del MTF. Coordine el ajuste.', ref: [`Hoja MTF: ${itemLoc(ITEMS[id])}`, mtfRef(id)] }); };
+  pair('s3c', 's5c', 3, 'Idle Speed: Ng #1 y #2 no están igualados', 's5c');
+  pair('r1a', 'r1b', 5, 'Torque #1 y #2 no están igualados', 'r1');
   // Vh vs cyclic fwd stop
-  if (num(v.c7a) !== null && num(v.b8a) !== null && num(v.c7a) < num(v.b8a) + 2) W('c7a', `Vh: cíclico a ${fmt(v.c7a, 2)} in; debe ser ≥ ${fmt(num(v.b8a) + 2, 2)} in (Fwd Stop ${fmt(v.b8a, 2)} + 2)`, 'MTF Cruise 6a');
+  if (num(v.c7a) !== null && num(v.b8a) !== null && num(v.c7a) < num(v.b8a) + 2)
+    W('c7a', 'prec', { t: 'Vh: margen de cíclico adelante insuficiente', val: `${fmt(v.c7a, 2)} in`, lim: `≥ ${fmt(num(v.b8a) + 2, 2)} in (Cyclic Fwd Stop ${fmt(v.b8a, 2)} in + 2 in)`, act: 'Revise el rigging de controles de vuelo antes de aceptar la aeronave.', ref: [`Hoja MTF: ${itemLoc(ITEMS.c7a)}`, `Hoja MTF: ${itemLoc(ITEMS.b8a)}`, mtfRef('c7a'), mtfRef('b8a')] });
   // Autorrotación
   const da = C.da(v.c1pa, v.c1fat); out.calc.c1da = da;
   const firstFuel = num(S.firstFuel), ramp = num(S.h.ramp);
@@ -278,13 +356,17 @@ function evaluate(S) {
   if (da === null) falta.push('(1) PA y (2) FAT');
   out.calc.c1tnrDet = t ? t.det + ` · GW = ${fmt(zfw)} + ${fmt(v.c1fuel)} = ${fmt(gw)} lb` : (falta.length ? 'Falta: ' + falta.join(', ') : '');
   out.calc.c1zfwDet = zfw !== null ? `${fmt(ramp)} − ${fmt(firstFuel)} lb` : (ramp === null || firstFuel === null ? 'Falta: ' + [ramp === null ? 'Ramp WGT (Encabezado)' : '', firstFuel === null ? 'combustible de la primera foto (arriba en Cruise)' : ''].filter(Boolean).join(', ') : '');
-  if (t && num(v.c1onr) !== null) {
-    const d = num(v.c1onr) - t.v;
+  const onr = num(v.c1onr);
+  if (onr !== null && onr > 120) W('c1onr', 'adv', { t: 'Autorrotación: %RPM R sobre el máximo del chequeo', val: `${fmt(onr, 1)} %`, lim: '≤ 120 % RPM R (MTP en el chequeo autorrotacional)', act: ACT53, ref: [`Hoja MTF: ${itemLoc(ITEMS.c1a5)}`, mtfRef('c1a5'), 'TM 1-1520-237-10, par. 5-6b', REF.p53] });
+  if (t && onr !== null) {
+    const d = onr - t.v;
     if (Math.abs(d) > 3) {
       const notches = Math.round(Math.abs(d) * 3);
-      W('c1onr', `Autorrotación: observado ${fmt(v.c1onr, 1)} % vs target ${fmt(t.v, 1)} % (${d > 0 ? '+' : ''}${fmt(d, 1)} %). Ajuste sugerido P/C rod: ${notches} muescas ${d < 0 ? '(−) RPM baja' : '(+) RPM alta'}`, 'MTF Cruise 1b · Quick Ref.');
+      W('c1onr', 'prec', { t: `Autorrotación: RPM ${d < 0 ? 'baja' : 'alta'} fuera de ±3 % del target`, val: `observado ${fmt(onr, 1)} % vs target ${fmt(t.v, 1)} % (${d > 0 ? '+' : ''}${fmt(d, 1)} %)`, lim: `${fmt(t.v - 3, 1)}–${fmt(t.v + 3, 1)} %`,
+        act: `Ajuste sugerido de las varillas P/C del rotor principal: ${notches} muescas ${d < 0 ? '(−) por RPM baja' : '(+) por RPM alta'} (3 muescas ≈ 1 % NR).`, ref: [`Hoja MTF: ${itemLoc(ITEMS.c1a5)}`, mtfRef('c1a5'), 'TM 1-1520-237-MTF, Fig. 2 (Autorotation RPM Correction)', 'Quick Reference UH-60 (ajuste de P/C rod)'] });
     }
-  }
+  } else if (onr !== null && !t)
+    W('c1onr', 'nota', { t: 'No se pudo comparar la RPM de autorrotación', val: `observado ${fmt(onr, 1)} %`, act: 'Falta: ' + falta.join(', ') + '. Sin GW y DA no hay Target NR.', ref: [`Hoja MTF: ${itemLoc(ITEMS.c1a4)}`, 'TM 1-1520-237-MTF, Fig. 2 (Autorotation RPM Correction)'] });
   // HIT
   ['1', '2'].forEach(e => {
     const tb = C.tableTGT(v['hit_oat' + e], v['hit_pa' + e]);
@@ -306,33 +388,59 @@ function evaluate(S) {
     if (fat !== null && fat <= -14) {
       const ref = num(v['mp_tgtref' + e]), ind = num(v['mp_tgt' + e]);
       if (ref !== null && ind !== null) { adj += 0.2 * ref - 0.2 * ind; det += ` + 0,2·${ref} − 0,2·${ind}`; }
-      else W('mp_tgtref' + e, `Motor #${e}: FAT ≤ −14 °C, falta TGTref (Fig. 7) para corregir TRQadj`, 'Quick Ref. WP 0132');
+      else W('mp_tgtref' + e, 'nota', { t: `Motor #${e}: falta TGTref para corregir TRQadj por frío`, val: `FAT ${fmt(fat, 1)} °C`, lim: 'con FAT ≤ −14 °C se corrige TRQadj', act: 'Digite TGTref (Fig. 7) y la TGT indicada. Sin eso, ETF y ATF salen sin la corrección.', ref: [REF.wp132, 'TM 1-1520-237-MTF, Fig. 7 (TGT Reference)'] });
     }
     adj = Math.round(adj * 10) / 10; out.calc['mp_adj' + e] = adj; out.calc['mp_adjDet' + e] = det + ` = ${fmt(adj, 1)}`;
     if (!tt) return;
     const str = Math.round(adj / tt.v * 1000) / 1000; out.calc['mp_str' + e] = str; out.calc['mp_strDet' + e] = `${fmt(adj, 1)} / ${fmt(tt.v, 1)} = ${fmt(str, 3)}`;
     const et = C.etf(str, fat); out.calc['mp_etf' + e] = et.v; out.calc['mp_etfDet' + e] = et.det; etfs.push(et.v);
-    if (et.v < 0.85) W('mp_etf' + e, `Motor #${e}: ETF ${fmt(et.v, 2)} < 0,85 → Troubleshooting WP 0075`, 'Quick Ref. WP 0132');
+    const mpRef = [`Hoja MTF pág. 2: Maximum Power Data · Motor #${e}`, REF.wp132, 'TM 1-1520-237-MTF, Fig. 9 (ETF) y Fig. 12 (TTV)'];
+    if (et.v < 0.85) W('mp_etf' + e, 'prec', { t: `Motor #${e}: ETF bajo el mínimo`, val: fmt(et.v, 2), lim: 'ETF mín. 0,85 (T701C/D)', act: `Hacer ${REF.wp75}.`, ref: mpRef });
     const last = num(v['mp_last' + e]);
-    if (last !== null && last - et.v > 0.05) W('mp_etf' + e, `Motor #${e}: ETF bajó ${fmt(last - et.v, 2)} (> 0,05) desde el último ${fmt(last, 2)} → Troubleshooting WP 0075`, 'Quick Ref. WP 0132');
+    if (last !== null && last - et.v > 0.05) W('mp_etf' + e, 'prec', { t: `Motor #${e}: ETF degradado desde el último registro`, val: `${fmt(et.v, 2)} (último ${fmt(last, 2)}, bajó ${fmt(last - et.v, 2)})`, lim: 'caída ≤ 0,05', act: `Hacer ${REF.wp75}.`, ref: mpRef });
   });
-  if (etfs.length === 2) { const atf = Math.round((etfs[0] + etfs[1]) / 2 * 100) / 100; out.calc.atf = atf; out.calc.atfDet = `(${fmt(etfs[0], 2)} + ${fmt(etfs[1], 2)}) / 2 = ${fmt(atf, 2)}`; if (atf < 0.9) W('mp_atf', `ATF ${fmt(atf, 2)} < 0,90`, 'Quick Ref. WP 0132'); }
+  if (etfs.length === 2) { const atf = Math.round((etfs[0] + etfs[1]) / 2 * 100) / 100; out.calc.atf = atf; out.calc.atfDet = `(${fmt(etfs[0], 2)} + ${fmt(etfs[1], 2)}) / 2 = ${fmt(atf, 2)}`;
+    if (atf < 0.9) W('mp_atf', 'prec', { t: 'ATF de la aeronave bajo el mínimo', val: fmt(atf, 2), lim: 'ATF mín. 0,90 (T701C/D)', act: `Revise ETF de cada motor; ${REF.wp75}.`, ref: ['Hoja MTF pág. 2: Maximum Power Data · ATF', REF.wp132] }); }
   // Vibraciones y T&B
-  VIB.forEach(([k, t2, lim]) => { const x = num(v[k]); if (x !== null && x >= lim) W(k, `${t2}: ${fmt(x, 2)} ips`, 'Check sheet'); });
+  VIB.forEach(([k, t2, lim]) => { const x = num(v[k]); if (x !== null && x >= lim) W(k, 'prec', { t: `Vibración alta: ${t2.replace(/\s*\(.*\)/, '')}`, val: `${fmt(x, 2)} ips`, lim: `< ${fmt(lim, 2)} ips`,
+    act: k.startsWith('v1') || k.startsWith('v2') ? 'Balancear o revisar el eje (Quick Reference: > 2,0 ips reemplazar el eje).' : 'Balancear o revisar el componente.', ref: [REF.sheet2 + ': Vibration Data', REF.qr] }); });
   TB_REG.forEach((r, i) => {
     const ab = num(v['tb_ab' + i]), amb = num(v['tb_amb' + i]);
-    if (i === 0 && amb !== null && amb > 0.2) W('tb_amb' + i, `Ground Balance ${fmt(amb, 2)} ips > 0,2`, 'Quick Ref. IPS Limits');
-    if (i >= 2) { if (ab !== null && ab > 0.25) W('tb_ab' + i, `${r}: A+B ${fmt(ab, 2)} ips > 0,25`, 'Quick Ref. IPS Limits');
-      if (amb !== null && amb > 0.2) W('tb_amb' + i, `${r}: A−B ${fmt(amb, 2)} ips > 0,2`, 'Quick Ref. IPS Limits'); }
+    const tbRef = [`Hoja MTF pág. 2: Main Rotor Track and Balance · ${r}`, REF.qr];
+    if (i === 0 && amb !== null && amb > 0.2) W('tb_amb' + i, 'prec', { t: 'Ground Balance del rotor principal fuera de límite', val: `${fmt(amb, 2)} ips`, lim: '≤ 0,20 ips', act: 'Corregir el balance antes de volar los regímenes siguientes.', ref: tbRef });
+    if (i >= 2) {
+      if (ab !== null && ab > 0.25) W('tb_ab' + i, 'prec', { t: `Track & Balance ${r}: vibración vertical (A+B) alta`, val: `${fmt(ab, 2)} ips`, lim: '≤ 0,25 ips', act: 'Corregir Track & Balance.', ref: tbRef });
+      if (amb !== null && amb > 0.2) W('tb_amb' + i, 'prec', { t: `Track & Balance ${r}: vibración lateral (A−B) alta`, val: `${fmt(amb, 2)} ips`, lim: '≤ 0,20 ips', act: 'Corregir Track & Balance.', ref: tbRef });
+    }
   });
-  // Contexto de fotos (fase)
+  // Valores leídos de las fotos (límites del Cap. 5 según la fase del momento)
   (S.moments || []).forEach(m => {
-    const L = PHASE[m.ph] || {};
+    const L = PHASE[m.ph] || {}, ias = num((m.ctx || {}).ias);
     Object.entries(m.ctx || {}).forEach(([k, x]) => {
-      x = num(x); const l = L[k]; if (x === null || !l) return;
-      if ((l[0] !== null && x < l[0]) || (l[1] !== null && x > l[1])) W('ctx:' + m.uid + ':' + k, `${m.t}: ${CTX[k] ? CTX[k].split(' (')[0] : k} = ${fmt(x, 1)} — límite ${l[2]}`, 'TM 1-1520-237-10 Cap. 5');
+      x = num(x); let l = L[k]; if (x === null || !l) return;
+      if (/^trq/.test(k) && l === LIM.trq120 && ias !== null && ias > 80) l = LIM.trq100;
+      if (/^tgt/.test(k) && ['mcmp', 'mctl'].includes(m.id) && l === LIM.tgt) l = LIM.tgtMax;
+      if (!outOf(x, l.g)) {
+        if (k === 'xp' && m.ph !== 'idle' && x < 45 && ['hover', 'cr'].includes(m.sec)) W('ctx:' + m.uid + ':' + k, 'nota', { t: 'XMSN Oil Press bajo 45 psi', val: `${fmt(x, 1)} psi`, lim: 'estable 45–60 psi en hover o vuelo nivelado', act: 'Si la lectura es estable en hover o vuelo recto y nivelado, anotar en DA Form 2408-13-1.', ref: ['TM 1-1520-237-10, par. 5-7a'], loc: `Foto leída · ${m.t}`, go: 'mom:' + m.sec });
+        return;
+      }
+      const red = outOf(x, l.y), full = CTX[k] ? CTX[k].split(' (')[0] : k, unit = (full.match(/\s(psi|°C|%)$/) || [, /TRQ|RPM/.test(full) ? '%' : ''])[1];
+      const name = full.replace(/\s(psi|°C|%)$/, '');
+      W('ctx:' + m.uid + ':' + k, red ? 'adv' : 'prec', { t: `${name} ${red ? 'en rango rojo (límite excedido)' : 'en rango de precaución'}`, val: `${fmt(x, 1)} ${unit}`.trim(), lim: l.txt,
+        act: red ? (l === LIM.tgtStart ? 'Abortar el arranque. ' : '') + ACT53 : 'Rango amarillo del Cap. 5: verifique el tiempo en ese rango y si exige anotación en DA Form 2408-13-1.',
+        ref: [...l.refs, ...(red ? [REF.p53] : [])], loc: `Foto leída · ${m.t}`, go: 'mom:' + m.sec });
     });
   });
+  // Notas para el PPM: X sin descripción, datos no legibles y fotos que no coinciden
+  Object.keys(S.m || {}).forEach(id => {
+    if (S.m[id] !== 'x' || (S.note && (S.note[id] || '').trim())) return;
+    const dm = id.match(/^(e\d+)_(\d)$/), it = ITEMS[dm ? dm[1] : id];
+    if (!it) return;
+    W('x:' + id, 'nota', { t: 'Ítem marcado X sin descripción de la deficiencia', val: dm ? `Motor #${dm[2]}` : '', act: 'Escriba la deficiencia; pasa a REMARKS y es obligatoria para generar el PDF.', ref: [`Hoja MTF: ${itemLoc(it)}`, 'Hoja MTF: REMARKS'], loc: itemLoc(it) + (dm ? ` · Motor #${dm[2]}` : ''), go: dm ? 'note:' + id : it.f[0] ? it.f[0].k : 'item:' + it.id });
+  });
+  Object.keys(S.ill || {}).forEach(k => { if (S.ill[k]) W(k, 'nota', { t: 'Dato no legible en la foto', act: 'Digítelo a mano desde el instrumento o suba otra foto más clara.', ref: ['Lectura de fotos de la app (CDU/PDU)', REF.cdu] }); });
+  Object.keys(S.conf || {}).forEach(k => { const c = S.conf[k]; if (c) W(k, 'nota', { t: 'Las dos fotos muestran valores distintos', val: `Foto 1: ${fmt(c.a, 1)} · Foto 2: ${fmt(c.b, 1)} (quedó ${fmt(num(v[k]), 1)})`, act: 'Elija en el ítem cuál foto vale.', ref: ['Lectura de fotos de la app (CDU/PDU)'] }); });
+  out.warn = out.warn.map((w, i) => [w, i]).sort((a, b) => LVL[a[0].lvl].rank - LVL[b[0].lvl].rank || a[1] - b[1]).map(x => x[0]);
   return out;
 }
 
@@ -466,6 +574,6 @@ async function buildPDF(S, E, PDFLib) {
   return await doc.save();
 }
 
-const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, MOMENTS, PHASE, evaluate, buildPDF, num, fmt };
+const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, MOMENTS, PHASE, LVL, REF, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
 if (typeof module !== 'undefined') module.exports = MTF; else root.MTF = MTF;
 })(this);
