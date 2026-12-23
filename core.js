@@ -214,12 +214,15 @@ const CTX = {
   np1: '%RPM 1 (barra PDU)', np2: '%RPM 2 (barra PDU)', fuel: 'MAIN FUEL total lb (dígitos CDU)',
   ias: 'Velocímetro KIAS', pa: 'Altímetro ft (en 29,92)', fat: 'FAT °C (indicador FAT o IVHMS)', stab: 'STAB POS grados hacia abajo (DN, positivo)', stabUp: 'STAB POS grados hacia arriba (UP, positivo)'
 };
+/* Pantalla de origen de cada dato (regla de fuentes 07DIC2026): lo de la CDU sale de la foto de la CDU y lo de la PDU de la foto de la PDU. */
+const SRC = { cdu: ['xp', 'xt', 'op1', 'op2', 'ot1', 'ot2', 'tgt1', 'tgt2', 'ng1', 'ng2', 'fuel'], pdu: ['trq1', 'trq2', 'nr', 'np1', 'np2'] };
+/* map: casilla ← dato · ifEmpty: igual, pero no reemplaza un valor que ya esté en la casilla */
 const MOMENTS = {
   se: [
     { id: 'm1d', t: 'Motor #1 – Starter dropout', ph: 'idle', map: { s3a: 'ng1' } },
     { id: 'm1i', t: 'Motor #1 – IDLE', ph: 'idle', map: { s3c: 'ng1', s3d: 'op1' } },
     { id: 'm2d', t: 'Motor #2 – Starter dropout', ph: 'idle', map: { s5a: 'ng2' } },
-    { id: 'm2i', t: 'Motores en IDLE (#2 arrancado)', ph: 'idle', map: { s5c: 'ng2', s5d: 'op2' } },
+    { id: 'm2i', t: 'Motores #1 y #2 en IDLE', ph: 'idle', map: { s5c: 'ng2', s5d: 'op2' }, ifEmpty: { s3c: 'ng1', s3d: 'op1' } },
     { id: 'mdo', t: 'Droop Stops Out', ph: 'idle', map: { s8: 'nr' } },
     { id: 'mgo', t: 'Generadores online', ph: 'idle', map: { s10a: 'nr', s10b: 'nr' } }],
   ru: [{ id: 'mru', t: 'Run-Up 100 % – Torque', ph: 'flt', map: { r1a: 'trq1', r1b: 'trq2' } }],
@@ -574,6 +577,6 @@ async function buildPDF(S, E, PDFLib) {
   return await doc.save();
 }
 
-const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, MOMENTS, PHASE, LVL, REF, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
+const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, MOMENTS, PHASE, LVL, REF, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
 if (typeof module !== 'undefined') module.exports = MTF; else root.MTF = MTF;
 })(this);
