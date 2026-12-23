@@ -69,6 +69,8 @@ input:disabled{opacity:.4;background:var(--soft)}
 .chip .n{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:9px;background:var(--amb);color:#000;font-size:12px}
 .prog{height:4px;background:#ffffff1f;margin:0 calc(-1 * max(4vw,12px))}.prog i{display:block;height:100%;background:var(--menta);width:0;transition:width .3s}
 main{max-width:980px;margin:0 auto;padding:18px max(4vw,12px) 40px}
+.pager{max-width:980px;margin:-16px auto 32px;padding:0 max(4vw,12px);display:flex;gap:10px}
+.pager .btn{flex:1 1 0;min-width:0;min-height:52px}.pager .btn.next{flex-grow:2}
 .foot{max-width:980px;margin:0 auto 28px;padding:0 max(4vw,12px);display:flex;align-items:center;gap:12px;color:var(--rojo);font:900 12px "Arial Black",Arial,sans-serif;letter-spacing:.08em}
 .foot::before,.foot::after{content:"";flex:1;height:2px;background:var(--rojo)}
 
@@ -244,6 +246,7 @@ iframe.pv{width:100%;height:60vh;border:1px solid var(--line);border-radius:4px;
 </div>
 
 <main id="main"></main>
+<nav class="pager" id="pager" aria-label="Pasar de página"></nav>
 
 <footer class="foot" aria-hidden="true">EJÉRCITO NACIONAL</footer>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
@@ -287,6 +290,17 @@ function chips() {
   const done = all.filter(i => S.m[i.id] && S.m[i.id] !== '-').length;
   document.getElementById('prog').style.width = Math.round(done / all.length * 100) + '%';
   const h = S.h; document.getElementById('sum').textContent = [h.aircraft || 'Sin aeronave', h.date, h.ptype, `${done}/${all.length} ítems marcados`].filter(Boolean).join(' · ');
+}
+/* Botones al final de cada página. Van fuera de #main para que el toque no se pierda si al salir de una casilla se redibuja la página. */
+function pager() {
+  const i = VIEWS.findIndex(v => v[0] === cur), a = VIEWS[i - 1], n = VIEWS[i + 1];
+  document.getElementById('pager').innerHTML = (a ? `<button class="btn ghost" type="button" data-page="${a[0]}">‹ ${esc(a[1])}</button>` : '')
+    + (n ? `<button class="btn next" type="button" data-page="${n[0]}">Siguiente: ${esc(n[1])} ›</button>` : '<button class="btn next" type="button" data-page="pdf">Validar y generar PDF</button>');
+}
+function openView(id) {
+  cur = id; render(); window.scrollTo(0, 0);
+  const c = document.getElementById('chips'), b = c.querySelector('[aria-current=true]');
+  if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2;
 }
 function seg(id, m) {
   m = m || '-';
@@ -481,6 +495,7 @@ function render() {
   else (SEC_OF_VIEW[cur] || [cur]).forEach(id => html += secCard(SECTIONS.find(s => s.id === id)));
   if (cur === 'cr') html = html.replace('<h2>CRUISE</h2>', `<h2>CRUISE</h2><label class="f" style="margin:6px 0 12px"><b>Combustible de la primera foto (lb) — para Zero Fuel Weight</b><input inputmode="numeric" data-ff="1" value="${esc(S.firstFuel || '')}"></label>`);
   m.innerHTML = html;
+  if (pager.at !== cur) { pager.at = cur; pager(); }
 }
 function softRender(keepFocus) {
   const a = document.activeElement, sel = a && a.dataset ? Object.entries(a.dataset)[0] : null, pos = a && a.selectionStart;
@@ -489,7 +504,8 @@ function softRender(keepFocus) {
 }
 
 /* ---------- eventos ---------- */
-document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; cur = b.dataset.v; render(); window.scrollTo(0, 0); });
+document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) openView(b.dataset.v); });
+document.getElementById('pager').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (!b) return; if (b.dataset.page === 'pdf') document.getElementById('bPdf').click(); else openView(b.dataset.page); });
 document.addEventListener('click', e => {
   const mb = e.target.closest('[data-mark]');
   if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
