@@ -272,7 +272,7 @@ const GRADES = ['CT','MY','TC','CR','TO'];
 const MES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + MES[d.getMonth()] + d.getFullYear(); };
-const blank = () => ({ h: { date: today(), ptype: 'GMTF' }, m: {}, v: {}, note: {}, rem: {}, moments: [], ill: {}, conf: {}, src: {}, firstFuel: '' });
+const blank = () => ({ h: { date: today(), ptype: 'GMTF' }, m: {}, v: {}, note: {}, rem: {}, moments: [], ill: {}, conf: {}, src: {}, bar: {}, firstFuel: '' });
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
 S = Object.assign(blank(), S);
 let E = evaluate(S), cur = 'hdr';
@@ -330,6 +330,13 @@ function extras(keys) {
   ].join('')).join('');
 }
 function itemKeys(it) { return it.f.map(f => f.k).concat(it.grid ? it.grid.flatMap(g => ['tx_' + g[0] + '1', 'tx_' + g[0] + '2']) : []); }
+function barTxt(it) {
+  return itemKeys(it).filter(k => S.bar[k]).map(k => {
+    const g = it.grid && it.grid.find(x => k.slice(3, -1) === x[0]);
+    const n = g ? g[1].replace(/^\w\. /, '') + (['xt', 'xp'].includes(g[0]) ? '' : ' #' + k.slice(-1)) : '', u = g ? g[2] : it.f.find(f => f.k === k).u;
+    return `${esc(n)} <b>${esc(fmtK('', num(S.v[k])))} ${esc(u)}</b>`.trim();
+  }).join(' · ');
+}
 function itemHTML(it) {
   const m = S.m[it.id] || '-';
   let vals = '';
@@ -340,6 +347,7 @@ function itemHTML(it) {
   return `<div class="it s${it.sub || 0}${it.hdr ? ' hd' : ''}" id="it-${esc(it.id)}">
     <div class="lb"><span class="n">${esc(it.n)}</span>${esc(it.t)}${it.h ? `<small>${esc(it.h)}</small>` : ''}</div>${seg(it.id, m)}
     ${vals}${extras(it.f.map(f => f.k).concat(it.grid ? it.grid.flatMap(g => ['tx_' + g[0] + '1', 'tx_' + g[0] + '2']) : []))}
+    ${itemKeys(it).some(k => S.bar[k]) ? `<div class="conf"><span><b>Lectura de barra sin confirmar:</b> ${barTxt(it)}. Compare con el último segmento encendido y corrija la casilla si no coincide.</span> <button type="button" data-barok="${esc(it.id)}">Confirmar barras</button></div>` : ''}
     ${m === '-' && itemKeys(it).some(k => S.src[k]) ? '<div class="pmsg">📷 Valor leído de la foto. Revíselo y marque ✓ o X.</div>' : ''}
     ${m === 'x' ? `<textarea class="note" rows="2" data-note="${esc(it.id)}" placeholder="Describa la deficiencia (obligatorio, pasa a REMARKS)">${esc(S.note[it.id] || '')}</textarea>` : ''}
   </div>`;
@@ -508,10 +516,11 @@ document.getElementById('chips').addEventListener('click', e => { const b = e.ta
 document.getElementById('pager').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (!b) return; if (b.dataset.page === 'pdf') document.getElementById('bPdf').click(); else openView(b.dataset.page); });
 document.addEventListener('click', e => {
   const mb = e.target.closest('[data-mark]');
-  if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
+  if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; delete S.bar[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
   const gb = e.target.closest('[data-go]'); if (gb) { const w = E.warn[+gb.dataset.go]; if (w) goTo(w); return; }
   const jb = e.target.closest('[data-jump]'); if (jb) { e.preventDefault(); const t = document.getElementById(jb.dataset.jump); if (t) t.scrollIntoView({ block: 'start' }); return; }
   const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; delete S.ill[cb.dataset.conf]; if (S.conf[cb.dataset.conf].seg) delete S.conf[cb.dataset.conf]; softRender(); return; }
+  const bo = e.target.closest('[data-barok]'); if (bo) { itemKeys(ITEMS[bo.dataset.barok]).forEach(k => { delete S.bar[k]; }); softRender(); return; }
   const rd = e.target.closest('[data-read]'); if (rd) { readPhotos(rd.dataset.read); return; }
   if (e.target.closest('[data-tbread]')) { const ta = document.querySelector('[data-tbtext]'); TBTXT = ta ? ta.value : ''; TBP = TBTXT.trim() ? tbParse(TBTXT) : null; render(); return; }
   if (e.target.closest('[data-tbapply]')) { if (TBP) tbApply(); return; }
@@ -523,7 +532,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.k && t.tagName === 'INPUT') { S.v[t.dataset.k] = t.value.replace(',', '.'); delete S.ill[t.dataset.k]; delete S.conf[t.dataset.k]; delete S.src[t.dataset.k]; save(); }
+  if (t.dataset.k && t.tagName === 'INPUT') { S.v[t.dataset.k] = t.value.replace(',', '.'); delete S.ill[t.dataset.k]; delete S.conf[t.dataset.k]; delete S.src[t.dataset.k]; delete S.bar[t.dataset.k]; save(); }
   else if (t.dataset.h && t.tagName === 'INPUT') { S.h[t.dataset.h] = t.value; save(); }
   else if (t.dataset.note) { S.note[t.dataset.note] = t.value; save(); }
   else if (t.dataset.rem) { S.rem[t.dataset.rem] = t.value; save(); }
@@ -726,6 +735,8 @@ function applyReading(secId, mom, f1raw, f2raw, scrIn) {
     delete S.conf[field];
     if (ctx[ck] === 'ILEGIBLE') { S.ill[field] = true; delete S.v[field]; if (seg[ck]) S.conf[field] = { a: seg[ck][0], b: seg[ck][1], seg: true }; }
     else { S.v[field] = String(Math.round(ctx[ck] * 10) / 10); delete S.ill[field]; if (conf[ck]) S.conf[field] = conf[ck]; else delete S.conf[field]; }
+    // Barra sin paso de segmento definido: el valor queda por confirmar por el PPM y bloquea el PDF
+    if (typeof ctx[ck] === 'number' && SEG_OF[ck] && !segVals(ck)) S.bar[field] = true; else delete S.bar[field];
     S.src[field] = true; filled.push(label || FIELD_LABEL[field] || field);
   };
   if (mom.grid) Object.entries(GRID_CTX).forEach(([g, [c1, c2]]) => { set('tx_' + g + '1', c1, 'Taxi ' + g.toUpperCase() + ' #1'); if (!['xt', 'xp'].includes(g)) set('tx_' + g + '2', c2, 'Taxi ' + g.toUpperCase() + ' #2'); });
@@ -799,15 +810,16 @@ document.getElementById('bPdf').addEventListener('click', () => {
   const pend = [];
   SECTIONS.forEach(s => s.items.forEach(it => { if (it.dual) ['1', '2'].forEach(e => { if (!S.m[it.id + '_' + e] || S.m[it.id + '_' + e] === '-') pend.push([s.t, `${it.t} (#${e})`]); }); else if (!S.m[it.id] || S.m[it.id] === '-') pend.push([s.t, `${it.n} ${it.t}`]); }));
   const noNote = Object.keys(S.m).filter(id => S.m[id] === 'x' && !(S.note[id] || '').trim());
-  const ill = Object.keys(S.ill);
+  const ill = Object.keys(S.ill), bars = Object.values(ITEMS).filter(it => itemKeys(it).some(k => S.bar[k]));
   const groups = {}; pend.forEach(([s, t]) => (groups[s] = groups[s] || []).push(t));
   box.innerHTML = `<h2>Validación antes del PDF</h2>
     ${noNote.length ? `<p class="rmsg">Hay ${noNote.length} ítem(s) con X sin descripción. Complete la nota: es obligatoria.</p>` : ''}
+    ${bars.length ? `<p class="rmsg">Faltan por confirmar lecturas de barra en: ${bars.map(it => esc(`${SECTIONS.find(x => x.id === it.sec).t} ${it.n} ${it.t}`)).join(' · ')}. Compárelas con la foto y toque "Confirmar barras" en cada ítem.</p>` : ''}
     ${ill.length ? `<p class="rmsg">${ill.length} dato(s) quedaron como NO LEGIBLE.</p>` : ''}
     ${E.warn.length ? `<p>Hallazgos: ${['adv', 'prec', 'nota'].filter(l => E.count[l]).map(l => `<b style="color:${l === 'adv' ? 'var(--adv)' : l === 'prec' ? 'var(--precink)' : 'var(--notaink)'}">${E.count[l]} ${LVL[l].t}</b>`).join(' · ')}. Revíselos en la pestaña Alertas.</p>` : ''}
     <p><b>${pend.length}</b> ítem(s) siguen en "–". Confirme que no aplican:</p>
     ${Object.entries(groups).map(([s, l]) => `<details><summary><b>${esc(s)}</b> (${l.length})</summary><ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('')}
-    <div class="acts"><button class="btn ghost" data-close type="button">Volver a la hoja</button><button class="btn" id="okPdf" type="button" ${noNote.length ? 'disabled' : ''}>Confirmo y genero el PDF</button></div><div id="pdfOut"></div>`;
+    <div class="acts"><button class="btn ghost" data-close type="button">Volver a la hoja</button><button class="btn" id="okPdf" type="button" ${noNote.length || bars.length ? 'disabled' : ''}>Confirmo y genero el PDF</button></div><div id="pdfOut"></div>`;
   dlg.classList.add('open');
   const ok = document.getElementById('okPdf'); if (ok) ok.onclick = makePDF;
 });
