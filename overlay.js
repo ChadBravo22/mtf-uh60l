@@ -1,7 +1,7 @@
 /* MTF UH-60L – PDF sobre el formato original escaneado (certificado). Coordenadas en píxeles de bg1.jpg (2294x1857) y bg2.jpg (2199x1802). */
 (function (root) {
 const M = root.MTF || require('./core.js');
-const { SECTIONS, TB_REG, VIB, num, fmt } = M;
+const { SECTIONS, TB_REG, VIB, num, fmt, fmtHrs } = M;
 // Líneas de fila detectadas en el escaneo, medidas en dos x por banda (corrige la inclinación)
 const B = {
   1: {
@@ -108,11 +108,13 @@ async function buildOverlayPDF(S, E, PDFLib, bgBytes) {
   });
   // Encabezado
   const h = S.h, hy = rowY(1, 'A', 1, 600), py = rowY(1, 'A', 3, 600), ry = rowY(1, 'A', 5, 600);
-  T(1, h.aircraft || '', 247, hy, 'c', 26, 140, true); T(1, h.hours ? fmt(num(h.hours), 1) : '', 402, hy, 'c', 26, 150);
+  // Un dato del encabezado que no se entiende como número sale tal como se digitó, nunca en blanco
+  const H = (k, d, u) => { const x = h[k]; return x === undefined || x === null || x === '' ? '' : (num(x) === null ? String(x) : fmt(num(x), d)) + (u || ''); };
+  T(1, h.aircraft || '', 247, hy, 'c', 26, 140, true); T(1, fmtHrs(h.hours), 402, hy, 'c', 26, 150);
   T(1, [h.ptype, h.purpose === 'Otro' ? h.pother : h.purpose].filter(Boolean).join(' - '), 800, hy, 'c', 24, 620);
   T(1, [h.grade, h.name].filter(Boolean).join(' ') + (h.unit ? '  -  ' + h.unit : ''), 646, py, 'c', 26, 920);
-  T(1, h.ramp ? fmt(num(h.ramp)) + ' lb' : '', 247, ry, 'c', 24, 140); MK(1, S.m.cg, 403, ry);
-  T(1, h.fat !== undefined && h.fat !== '' ? h.fat + ' °C' : '', 567, ry, 'c', 24, 150); T(1, h.pa ? fmt(num(h.pa)) + ' ft' : '', 726, ry, 'c', 24, 150);
+  T(1, H('ramp', 0, ' lb'), 247, ry, 'c', 24, 140); MK(1, S.m.cg, 403, ry);
+  T(1, H('fat', num(h.fat) % 1 ? 1 : 0, ' °C'), 567, ry, 'c', 24, 150); T(1, H('pa', 0, ' ft'), 726, ry, 'c', 24, 150);
   T(1, c.hdrDA !== null && c.hdrDA !== undefined ? fmt(c.hdrDA) + ' ft' : '', 885, ry, 'c', 24, 150); T(1, h.date || '', 1042, ry, 'c', 24, 150);
   // Página 2 derecha: Engine check out
   SECTIONS.find(s => s.id === 'eco').items.forEach((it, k) => ['1', '2'].forEach((e, j) => { const x = j ? 1626 : 1575; MK(2, S.m[it.id + '_' + e] || '-', x, rowY(2, 'G', k, x)); }));

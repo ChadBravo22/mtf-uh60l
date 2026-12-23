@@ -6,6 +6,22 @@ const D = (typeof MTF_DATA !== 'undefined') ? MTF_DATA : require('./data.js');
 
 /* ---------- utilidades numéricas ---------- */
 const num = v => (v === '' || v === null || v === undefined || isNaN(+v)) ? null : +v;
+/* Campos donde "4.523" son miles y no decimales: horas, pies y libras de peso o combustible */
+const MILES = /^(hours|ramp|pa|b14|c1pa|c1fuel|c3pa2?|hit_pa[12]|mp_hr[12]|firstFuel)$/;
+/* Número digitado → texto que entiende num(): acepta 4.523,4 · 4523,4 · 4523.4 · 4,523.4. Si no es un número, lo deja igual. */
+function parseNum(raw, key) {
+  const t = String(raw ?? '').replace(/\s/g, '').replace(/[−–]/g, '-');
+  if (!/^-?[\d.,]*\d[.,]?$/.test(t)) return String(raw ?? '');
+  let u = t.replace(/[.,]$/, '');
+  const p = u.lastIndexOf('.'), c = u.lastIndexOf(',');
+  if (p >= 0 && c >= 0) { const dec = p > c ? '.' : ','; u = u.split(dec === '.' ? ',' : '.').join('').replace(dec, '.'); }
+  else if (p >= 0 || c >= 0) {
+    const s = p >= 0 ? '.' : ',', parts = u.split(s);
+    if (parts.length > 2 || (MILES.test(key) && /^-?[1-9]\d{0,2}$/.test(parts[0]) && parts[1].length === 3)) u = parts.join('');
+    else u = parts.join('.');
+  }
+  return isNaN(+u) ? String(raw) : u;
+}
 function lerp1(x, xs, ys) {
   if (x <= xs[0]) return { y: ys[0], i: 0, j: 0, f: 0 };
   const n = xs.length - 1;
@@ -232,6 +248,8 @@ function segCheck(k, x) {
   return { ok: false, near: [vs.filter(s => s < x).pop(), vs.find(s => s > x)].filter(s => s !== undefined) };
 }
 /* Solo NG lleva decimal; los demás datos de CDU/PDU son enteros */
+/* Horas de la máquina: 4523,4 (coma decimal, sin punto de miles; decidido por Chad 23DIC2026). Si no es número, sale tal como se digitó. */
+const fmtHrs = x => x === undefined || x === null || x === '' ? '' : num(x) === null ? String(x) : fmt(num(x), 1).replace(/\./g, '');
 const fmtK = (k, x) => fmt(x, /^ng/.test(k) || x % 1 ? 1 : 0);
 /* map: casilla ← dato */
 const MOMENTS = {
@@ -551,7 +569,7 @@ async function buildPDF(S, E, PDFLib) {
   txt(p1, 'UH-60A/L MAINTENANCE TEST FLIGHT CHECK SHEET', M, titleY, 10, fB);
   txt(p1, 'Para uso de este formato ver TM 1-1520-237-MTF', W - M - 190, titleY, 6.5, fR);
   const hdr = [
-    { c: [{ w: 0.5, t: `Aircraft: ${h.aircraft || ''}` }, { w: 0.5, t: `Hours: ${h.hours ? fmt(num(h.hours), 1) : ''}` }] },
+    { c: [{ w: 0.5, t: `Aircraft: ${h.aircraft || ''}` }, { w: 0.5, t: `Hours: ${fmtHrs(h.hours)}` }] },
     { c: [{ w: 1, t: `Purpose: ${[h.ptype, h.purpose === 'Otro' ? h.pother : h.purpose].filter(Boolean).join(' - ')}` }] },
     { c: [{ w: 1, t: `Pilot and Unit: ${[h.grade, h.name].filter(Boolean).join(' ')}${h.unit ? ' - ' + h.unit : ''}` }] },
     { c: [{ w: 0.25, t: `Ramp WGT: ${h.ramp ? fmt(num(h.ramp)) + ' lb' : ''}` }, { w: 0.15, t: 'CG:' }, { w: 0.08, m: S.m.cg || '-' }, { w: 0.22, t: `FAT: ${h.fat !== undefined && h.fat !== '' ? h.fat + ' °C' : ''}` }, { w: 0.3, t: `PA: ${h.pa ? fmt(num(h.pa)) + ' ft' : ''}` }] },
@@ -600,6 +618,6 @@ async function buildPDF(S, E, PDFLib) {
   return await doc.save();
 }
 
-const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG, SEG_OF, segVals, segCheck, fmtK, MOMENTS, PHASE, LVL, REF, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
+const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG, SEG_OF, segVals, segCheck, fmtK, MOMENTS, PHASE, LVL, REF, parseNum, fmtHrs, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
 if (typeof module !== 'undefined') module.exports = MTF; else root.MTF = MTF;
 })(this);

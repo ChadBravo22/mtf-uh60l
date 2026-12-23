@@ -259,7 +259,7 @@ iframe.pv{width:100%;height:60vh;border:1px solid var(--line);border-radius:4px;
 <script src="pdf-lib.min.js"></script>
 <script>
 {
-const { SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG_OF, segVals, segCheck, fmtK, MOMENTS, LVL, evaluate, buildPDF, num, fmt } = MTF;
+const { SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG_OF, segVals, segCheck, fmtK, MOMENTS, LVL, parseNum, evaluate, buildPDF, num, fmt } = MTF;
 const KEY = 'mtf-uh60l-v1';
 const AC = ['EJC2100','EJC2101','EJC2102','EJC2103','EJC2104','EJC2105','EJC2106','EJC2135','EJC2136','EJC2137','EJC2138','EJC2139','EJC2140','EJC2141','EJC2142','EJC2144','EJC2145','EJC2146','EJC2147','EJC2149','EJC2150','EJC2151','EJC2153','EJC2155','EJC2156','EJC2157','EJC2158','EJC2159','EJC2161','EJC2162','EJC2168','EJC2169','EJC2170','EJC2171','EJC2172','EJC2173','EJC2174','EJC2177','EJC2178','EJC2179','EJC2180','EJC2181','EJC2182','EJC2183','EJC2184','EJC2186','EJC2187','EJC2189','EJC2190'];
 const PURP = { GMTF: ['Por término inspección 120 horas','Por término inspección PMI I','Por término inspección PMI II','Aeronave nueva','Recepción de aeronave','Otro'],
@@ -275,6 +275,8 @@ const today = () => { const d = new Date(); return String(d.getDate()).padStart(
 const blank = () => ({ h: { date: today(), ptype: 'GMTF' }, m: {}, v: {}, note: {}, rem: {}, moments: [], ill: {}, conf: {}, src: {}, bar: {}, firstFuel: '' });
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
 S = Object.assign(blank(), S);
+const HNUM = ['hours', 'ramp', 'fat', 'pa'];
+HNUM.forEach(k => { if (S.h[k]) S.h[k] = parseNum(S.h[k], k); });   // borradores guardados con coma o punto de miles
 let E = evaluate(S), cur = 'hdr';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -376,7 +378,7 @@ function hdrView() {
   return `<section class="card"><h2>Encabezado</h2><p class="lead">Datos de la aeronave, del PPM y del campo.</p><div class="grid">
     <label class="f"><b>Aircraft</b><select data-h="acsel"><option value="">—</option>${opt(AC, acSel)}<option ${acSel === 'Otra' ? 'selected' : ''}>Otra</option></select></label>
     ${acSel === 'Otra' ? `<label class="f"><b>Matrícula (otra)</b><input data-h="aircraft" value="${esc(h.aircraft || '')}"></label>` : ''}
-    <label class="f"><b>Hours</b><input inputmode="decimal" data-h="hours" value="${esc(h.hours || '')}" placeholder="4523,4"></label>
+    <label class="f"><b>Hours</b><input inputmode="decimal" data-h="hours" value="${esc(String(h.hours || '').replace('.', ','))}" placeholder="4523,4"></label>
     <label class="f"><b>Tipo</b><select data-h="ptype">${opt(['GMTF', 'LMTF'], h.ptype)}</select></label>
     <label class="f"><b>Purpose</b><select data-h="purpose"><option value="">—</option>${opt(PURP[h.ptype || 'GMTF'], h.purpose)}</select></label>
     ${h.purpose === 'Otro' ? `<label class="f"><b>Purpose (otro)</b><input data-h="pother" value="${esc(h.pother || '')}"></label>` : ''}
@@ -385,7 +387,7 @@ function hdrView() {
     ${ppmSel === OTRO_PPM ? `<label class="f"><b>PPM nuevo: apellidos y nombres</b><input data-h="name" value="${esc(h.name || '')}" autocomplete="name" placeholder="APELLIDOS NOMBRES"></label>` : ''}
     <label class="f"><b>Unidad</b><select data-h="unit"><option value="">—</option>${opt(UNITS, h.unit)}</select></label>
     <label class="f"><b>Ramp WGT (lb)</b><input inputmode="numeric" data-h="ramp" value="${esc(h.ramp || '')}"></label>
-    <label class="f"><b>FAT (°C)</b><input inputmode="decimal" data-h="fat" value="${esc(h.fat ?? '')}"></label>
+    <label class="f"><b>FAT (°C)</b><input inputmode="decimal" data-h="fat" value="${esc(String(h.fat ?? '').replace('.', ','))}"></label>
     <label class="f"><b>PA campo (ft)</b><input inputmode="numeric" data-h="pa" value="${esc(h.pa || '')}"></label>
     <label class="f"><b>DA (ft, calculada)</b><span class="calc"><b>${E.calc.hdrDA === null ? '—' : esc(fmt(E.calc.hdrDA))}</b><span class="det">PA + 120 × (FAT − ISA)</span></span></label>
     <label class="f"><b>Date</b><input data-h="date" value="${esc(h.date || '')}" placeholder="08DIC2026"></label>
@@ -532,11 +534,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.k && t.tagName === 'INPUT') { S.v[t.dataset.k] = t.value.replace(',', '.'); delete S.ill[t.dataset.k]; delete S.conf[t.dataset.k]; delete S.src[t.dataset.k]; delete S.bar[t.dataset.k]; save(); }
-  else if (t.dataset.h && t.tagName === 'INPUT') { S.h[t.dataset.h] = t.value; save(); }
+  if (t.dataset.k && t.tagName === 'INPUT') { S.v[t.dataset.k] = /^(hit|mp)_sn/.test(t.dataset.k) ? t.value : parseNum(t.value, t.dataset.k); delete S.ill[t.dataset.k]; delete S.conf[t.dataset.k]; delete S.src[t.dataset.k]; delete S.bar[t.dataset.k]; save(); }
+  else if (t.dataset.h && t.tagName === 'INPUT') { S.h[t.dataset.h] = HNUM.includes(t.dataset.h) ? parseNum(t.value, t.dataset.h) : t.value; save(); }
   else if (t.dataset.note) { S.note[t.dataset.note] = t.value; save(); }
   else if (t.dataset.rem) { S.rem[t.dataset.rem] = t.value; save(); }
-  else if (t.dataset.ff) { S.firstFuel = t.value; save(); }
+  else if (t.dataset.ff) { S.firstFuel = parseNum(t.value, 'firstFuel'); save(); }
   else if (t.dataset.tbtext) { TBTXT = t.value; }
 });
 document.addEventListener('change', e => {
