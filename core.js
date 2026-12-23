@@ -247,6 +247,30 @@ function segCheck(k, x) {
   const vs = segVals(k); if (!vs || vs.includes(x)) return { ok: true };
   return { ok: false, near: [vs.filter(s => s < x).pop(), vs.find(s => s > x)].filter(s => s !== undefined) };
 }
+/* Dónde cambia de color cada barra (limites-uh60l-cap5, secciones 1 y 2). NG y TRQ no están: su límite vigente no coincide con el color del instrumento o depende del régimen. */
+const OFF_EDGE = { fuel: [200], xt: [105, 140], xp: [20, 30, 65, 130], ot: [135, 150], op: [22, 26, 100, 120], tgt: [810, 903], nr: [91, 95, 101, 107], np: [91, 95, 101, 107] };
+const OFF_NAME = { fuel1: 'Fuel #1', fuel2: 'Fuel #2', xt: 'XMSN Temp', xp: 'XMSN Press', ot1: 'Eng Oil Temp #1', ot2: 'Eng Oil Temp #2', op1: 'Eng Oil Press #1', op2: 'Eng Oil Press #2', tgt1: 'TGT #1', tgt2: 'TGT #2', ng1: 'NG #1', ng2: 'NG #2', trq1: 'TRQ #1', trq2: 'TRQ #2', nr: '%RPM R', np1: '%RPM 1', np2: '%RPM 2' };
+/* De lo que devuelve la lectura ([["ng2", 30, 40], …]) a { ng2: [[30, 40]] }; descarta lo que no sea una barra o un tramo válido */
+function parseOff(...lists) {
+  const r = {};
+  lists.forEach(l => { if (Array.isArray(l)) l.forEach(x => {
+    if (!Array.isArray(x) || !OFF_NAME[x[0]] || x[1] === null || x[2] === null || isNaN(+x[1]) || isNaN(+x[2])) return;
+    let lo = Math.min(+x[1], +x[2]), hi = Math.max(+x[1], +x[2]); if (lo === hi) return;
+    const g = x[0].replace(/\d$/, ''), mul = g === 'ng' && hi <= 11 ? 10 : g === 'tgt' && hi <= 10 ? 100 : g === 'fuel' && hi <= 15 ? 100 : (g === 'xt' || g === 'ot') && hi - lo < 5 ? 10 : 1;   // leyó la escala sin multiplicar
+    lo *= mul; hi *= mul; const a = r[x[0]] = r[x[0]] || []; if (!a.some(y => y[0] === lo && y[1] === hi)) a.push([lo, hi]);
+  }); });
+  return r;
+}
+/* Tramos de dos o más segmentos seguidos apagados; trans = tocan o cruzan un cambio de color */
+function offPairs(off) {
+  const out = [];
+  Object.entries(off || {}).forEach(([k, l]) => {
+    const e = OFF_EDGE[k.replace(/\d$/, '')] || [];
+    [...l].sort((a, b) => a[0] - b[0]).reduce((runs, x) => { const u = runs[runs.length - 1]; if (u && Math.abs(u.hi - x[0]) < 0.2) { u.hi = x[1]; u.n++; } else runs.push({ k, lo: x[0], hi: x[1], n: 1 }); return runs; }, [])
+      .filter(u => u.n > 1).forEach(u => out.push(Object.assign(u, { trans: e.some(b => b >= u.lo && b <= u.hi) })));
+  });
+  return out;
+}
 /* Solo NG lleva decimal; los demás dígitos de CDU/PDU son enteros. Las barras llevan el valor de su segmento (XMSN Press tiene pasos de 2,5) */
 /* Horas de la máquina: 4523,4 (coma decimal, sin punto de miles; decidido por Chad 23DIC2026). Si no es número, sale tal como se digitó. */
 const fmtHrs = x => x === undefined || x === null || x === '' ? '' : num(x) === null ? String(x) : fmt(num(x), 1).replace(/\./g, '');
@@ -475,6 +499,12 @@ function evaluate(S) {
         ref: [...l.refs, ...(red ? [REF.p53] : [])], loc: `Foto leída · ${m.t}`, go: 'mom:' + m.sec });
     });
   });
+  // Segmentos quemados (criterio de Chad, 23DIC2026): uno solo se acepta; dos seguidos en un cambio de color no se permiten; dos seguidos fuera de ahí solo se informan
+  (S.moments || []).forEach(m => offPairs(m.off).forEach(p => {
+    const n = OFF_NAME[p.k] || p.k, rng = `${fmtK(p.k, p.lo)} a ${fmtK(p.k, p.hi)}`, o = { val: rng, ref: ['Criterio del PPM (23DIC2026)', SRC.pdu.includes(p.k) ? REF.pdu : REF.cdu], loc: `Foto leída · ${m.t}`, go: 'mom:' + m.sec };
+    if (p.trans) W('off:' + m.uid + ':' + p.k + p.lo, 'prec', Object.assign(o, { t: `${n}: segmentos seguidos apagados en el cambio de color`, act: 'Dos segmentos seguidos quemados en la transición rojo-amarillo o amarillo-verde no se permiten. Compruébelo en el instrumento; usted decide la marca.' }));
+    else W('off:' + m.uid + ':' + p.k + p.lo, 'nota', Object.assign(o, { t: `${n}: segmentos seguidos apagados`, act: OFF_EDGE[p.k.replace(/\d$/, '')] ? 'Están fuera de los cambios de color. Se informa para que usted lo valore.' : 'La app no tiene definido dónde cambia de color esta barra. Verifique si están en una transición.' }));
+  }));
   // Notas para el PPM: X sin descripción, datos no legibles y fotos que no coinciden
   Object.keys(S.m || {}).forEach(id => {
     if (S.m[id] !== 'x' || (S.note && (S.note[id] || '').trim())) return;
@@ -618,6 +648,6 @@ async function buildPDF(S, E, PDFLib) {
   return await doc.save();
 }
 
-const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG, SEG_OF, segVals, segCheck, fmtK, MOMENTS, PHASE, LVL, REF, parseNum, fmtHrs, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
+const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG, SEG_OF, segVals, segCheck, fmtK, MOMENTS, PHASE, LVL, REF, parseNum, parseOff, offPairs, fmtHrs, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
 if (typeof module !== 'undefined') module.exports = MTF; else root.MTF = MTF;
 })(this);
