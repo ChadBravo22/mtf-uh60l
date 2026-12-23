@@ -234,7 +234,7 @@ const CTX = {
 const SRC = { cdu: ['xp', 'xt', 'op1', 'op2', 'ot1', 'ot2', 'tgt1', 'tgt2', 'ng1', 'ng2', 'fuel'], pdu: ['trq1', 'trq2', 'nr', 'np1', 'np2'] };
 /* Paso de los segmentos de cada barra: [desde, hasta, paso], una fila por tramo. Una barra solo puede mostrar esos valores.
    null = paso sin definir: la app pide al PPM confirmar cada lectura de esa barra y no genera el PDF sin eso. Los dígitos (TGT, NG, TRQ, Fuel) no van aquí. */
-const SEG = { xt: [[-40, 40, 10], [40, 120, 5], [120, 160, 10]], xp: [[0, 30, 5], [30, 70, 2.5], [70, 110, 10], [110, 190, 80 / 3]], ot: [[-40, 70, 10], [70, 140, 5], [140, 180, 10]], op: [[14, 30, 2], [30, 100, 5], [100, 170, 10]], rpm: [[10, 90, 10], [90, 110, 1], [110, 130, 2]] };
+const SEG = { xt: [[-40, 40, 10], [40, 120, 5], [120, 160, 10]], xp: [[5, 30, 5], [30, 70, 2.5], [70, 110, 10], [110, 190, 80 / 3]], ot: [[-40, 70, 10], [70, 140, 5], [140, 180, 10]], op: [[14, 30, 2], [30, 100, 5], [100, 170, 10]], rpm: [[10, 70, 10], [70, 90, 5], [90, 110, 1], [110, 130, 2]] };
 const SEG_OF = { xt: 'xt', xp: 'xp', ot1: 'ot', ot2: 'ot', op1: 'op', op2: 'op', nr: 'rpm', np1: 'rpm', np2: 'rpm' };
 /* Valores que puede mostrar la barra de ese dato, o null si no es barra o no tiene paso definido */
 function segVals(k) {
