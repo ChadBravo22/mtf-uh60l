@@ -163,14 +163,6 @@ table.t input{min-width:70px}
 .cam{font-size:13px}
 .pmsg{grid-column:1/-1;font-size:14px;padding:7px 12px;border-radius:4px;background:color-mix(in srgb,var(--menta) 18%,var(--card));border:1px solid var(--menta)}
 details.raw{margin-top:6px;font-size:13px}details.raw pre{white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--soft);padding:8px;border-radius:4px;font-size:12px}
-.batchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.batchbar>*{flex:1 1 200px}
-.blist{list-style:none;margin:12px 0 0;padding:0}
-.bph{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
-.bph img{width:96px;height:72px;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
-.bmeta{display:flex;flex-direction:column;gap:4px}.bmeta>small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bst small{color:var(--mute)}
-.bst{font-size:13px;margin-top:4px}.bx{min-height:40px;padding:6px 12px}
-.empty{color:var(--mute)}
-
 .photo{border:1px solid var(--menta);border-radius:6px;padding:14px;margin:0 0 16px;background:color-mix(in srgb,var(--menta) 14%,var(--card))}
 .photo h3{margin:0 0 6px;font-size:17px}
 .photo .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
@@ -280,7 +272,7 @@ HNUM.forEach(k => { if (S.h[k]) S.h[k] = parseNum(S.h[k], k); });   // borradore
 let E = evaluate(S), cur = 'hdr';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
-const VIEWS = [['hdr','Encabezado'],['fotos','Fotos del vuelo'],['prior','Prior'],['bse','Before Start'],['se','Starting'],['ru','Run-Up'],['taxi','Taxi'],['hover','Hover'],['tko','Takeoff/Climb'],['cr','Cruise'],['sd','Shutdown'],['p2','Pág. 2'],['rem','Remarks'],['al','Alertas']];
+const VIEWS = [['hdr','Encabezado'],['prior','Prior'],['bse','Before Start'],['se','Starting'],['ru','Run-Up'],['taxi','Taxi'],['hover','Hover'],['tko','Takeoff/Climb'],['cr','Cruise'],['sd','Shutdown'],['p2','Pág. 2'],['rem','Remarks'],['al','Alertas']];
 const SEC_OF_VIEW = { tko: ['bt','at','cl'] };
 
 /* ---------- render ---------- */
@@ -501,7 +493,6 @@ function render() {
   else if (cur === 'p2') html = p2View();
   else if (cur === 'rem') html = remView();
   else if (cur === 'al') html = alView();
-  else if (cur === 'fotos') html = fotosView();
   else (SEC_OF_VIEW[cur] || [cur]).forEach(id => html += secCard(SECTIONS.find(s => s.id === id)));
   if (cur === 'cr') html = html.replace('<h2>CRUISE</h2>', `<h2>CRUISE</h2><label class="f" style="margin:6px 0 12px"><b>Combustible de la primera foto (lb) — para Zero Fuel Weight</b><input inputmode="numeric" data-ff="1" value="${esc(S.firstFuel || '')}"></label>`);
   m.innerHTML = html;
@@ -527,9 +518,6 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-tbread]')) { const ta = document.querySelector('[data-tbtext]'); TBTXT = ta ? ta.value : ''; TBP = TBTXT.trim() ? tbParse(TBTXT) : null; render(); return; }
   if (e.target.closest('[data-tbapply]')) { if (TBP) tbApply(); return; }
   if (e.target.closest('[data-tbcancel]')) { TBP = null; render(); return; }
-  const bd = e.target.closest('[data-batchdel]'); if (bd) { const b = BATCH.find(x => x.uid === bd.dataset.batchdel); if (b) URL.revokeObjectURL(b.url); BATCH = BATCH.filter(x => x.uid !== bd.dataset.batchdel); render(); return; }
-  if (e.target.closest('[data-batchclear]')) { BATCH.forEach(b => URL.revokeObjectURL(b.url)); BATCH = []; render(); return; }
-  if (e.target.closest('[data-batchread]')) { if (!batchBusy) batchRead(); return; }
   const dm = e.target.closest('[data-delmom]'); if (dm) { S.moments = S.moments.filter(m => m.uid !== dm.dataset.delmom); softRender(); return; }
 });
 document.addEventListener('input', e => {
@@ -553,8 +541,6 @@ document.addEventListener('change', e => {
   } else if (t.tagName === 'SELECT' && t.dataset.k) { S.v[t.dataset.k] = t.value; softRender(); }
   else if (t.tagName === 'INPUT' && (t.dataset.k || t.dataset.h || t.dataset.ff)) softRender();
   else if (t.dataset.tbcol) { if (TBP && TBP.rows[t.dataset.tbcol]) TBP.rows[t.dataset.tbcol].col = t.value; render(); }
-  else if (t.dataset.batch) { batchAdd(t.files); t.value = ''; }
-  else if (t.dataset.batchmom) { const b = BATCH.find(x => x.uid === t.dataset.batchmom); if (b) b.mom = t.value; render(); }
 });
 function status(sec, msg) { const el = document.getElementById('st-' + sec); if (el) el.textContent = msg; }
 
@@ -748,55 +734,6 @@ function applyReading(secId, mom, f1raw, f2raw, scrIn) {
   S.moments.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sec: secId, id: mom.id, t: mom.t, ph: mom.ph, ctx, time: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) });
   softRender();
   return { ctx, filled };
-}
-
-/* ---------- Fotos del vuelo (carga de todas las fotos a la vez) ---------- */
-let BATCH = [];   // { uid, file, url, time, mom: 'sec|id', st }
-let batchBusy = false;
-function momOptions(sel) {
-  return `<option value="">— Elegir momento —</option>` + Object.entries(MOMENTS).map(([sec, ms]) =>
-    `<optgroup label="${esc(SECTIONS.find(s => s.id === sec).t)}">${ms.map(m => `<option value="${sec}|${m.id}" ${sel === sec + '|' + m.id ? 'selected' : ''}>${esc(m.t)}</option>`).join('')}</optgroup>`).join('');
-}
-function fotosView() {
-  const asg = BATCH.filter(b => b.mom).length;
-  return `<section class="card"><h2>Fotos del vuelo</h2>
-    <p class="lead">Suba todas las fotos del vuelo juntas. Quedan ordenadas por hora; asigne a cada una su momento y toque "Leer fotos". Claude escribe cada valor en su casilla y usted marca ✓ o X en cada sección. Máximo 2 fotos por momento.</p>
-    <div class="row batchbar"><label class="f"><b>Agregar fotos</b><input type="file" accept="image/*" multiple data-batch="1"></label>
-    <button class="btn" type="button" data-batchread="1" ${!asg || batchBusy ? 'disabled' : ''}>${batchBusy ? 'Leyendo…' : `Leer ${asg} foto(s) asignada(s)`}</button>
-    ${BATCH.length ? `<button class="btn ghost" type="button" data-batchclear="1" ${batchBusy ? 'disabled' : ''}>Quitar todas</button>` : ''}</div>
-    <div class="status" id="st-batch"></div>
-    ${BATCH.length ? `<ul class="blist">${BATCH.map(b => `<li class="bph">
-      <img src="${b.url}" alt="Foto de las ${esc(b.time)}">
-      <div class="bmeta"><b>${esc(b.time)}</b><small>${esc(b.file.name)}</small>
-        <select data-batchmom="${b.uid}" aria-label="Momento de la foto de las ${esc(b.time)}" ${batchBusy ? 'disabled' : ''}>${momOptions(b.mom)}</select>
-        ${b.st ? `<div class="bst">${b.st}</div>` : ''}</div>
-      <button class="btn ghost bx" type="button" data-batchdel="${b.uid}" aria-label="Quitar foto" ${batchBusy ? 'disabled' : ''}>✕</button></li>`).join('')}</ul>`
-      : '<p class="empty">Todavía no hay fotos. Toque "Agregar fotos" y elija las del vuelo en su galería.</p>'}
-    <p class="lead" style="margin-top:12px"><small>Las fotos solo se usan para leer los valores; no se guardan en el dispositivo ni en la hoja.</small></p></section>`;
-}
-function batchAdd(files) {
-  const fmtT = ms => new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  [...files].slice(0, 30 - BATCH.length).forEach(f => BATCH.push({ uid: Math.random().toString(36).slice(2, 9), file: f, url: URL.createObjectURL(f), t: f.lastModified || Date.now(), time: fmtT(f.lastModified || Date.now()), mom: '', st: '' }));
-  BATCH.sort((a, b) => a.t - b.t);
-  render();
-}
-async function batchRead() {
-  const groups = {};
-  BATCH.filter(b => b.mom).forEach(b => (groups[b.mom] = groups[b.mom] || []).push(b));
-  const jobs = [];
-  Object.entries(groups).forEach(([key, arr]) => { for (let i = 0; i < arr.length; i += 2) jobs.push([key, arr.slice(i, i + 2)]); });
-  batchBusy = true; render();
-  let n = 0, ok = 0;
-  for (const [key, arr] of jobs) {
-    n++; const [sec, id] = key.split('|'); const mom = momOf(sec, id);
-    const st = document.getElementById('st-batch'); if (st) st.textContent = `Leyendo ${n} de ${jobs.length}: ${mom.t}…`;
-    let lastMsg = '';
-    const r = await readWith(sec, mom, arr.map(b => b.file), msg => { if (msg) lastMsg = msg; });
-    arr.forEach(b => b.st = r ? r.html : esc(lastMsg || 'No se pudo leer'));
-    if (r && r.n) ok++;
-  }
-  batchBusy = false; render();
-  const st = document.getElementById('st-batch'); if (st) st.textContent = `Listo: ${ok} de ${jobs.length} lectura(s) escribieron valores. Revise cada sección y marque ✓ o X.`;
 }
 
 /* ---------- validación y PDF ---------- */
