@@ -82,7 +82,7 @@ const SECTIONS = [
     I('b11c2', '(2)', 'Roll Left / Right', [F('b11c2a', 'oz', { max: 15, txt: '≤ 15 oz' }), F('b11c2b', 'oz', { max: 15, txt: '≤ 15 oz' })], '≤ 15 oz', { sub: 2 }),
     I('b11c3', '(3)', 'Yaw Fwd / Aft', [F('b11c3a', 'lb', { max: 4, txt: '≤ 4 lb' }), F('b11c3b', 'lb', { max: 4, txt: '≤ 4 lb' })], '≤ 4 lb', { sub: 2 }),
     I('b11c4', '(4)', 'Coll Up / Down', [F('b11c4a', 'lb', { max: 3, txt: '≤ 3 lb' }), F('b11c4b', 'lb', { max: 3, txt: '≤ 3 lb' })], '≤ 3 lb', { sub: 2 }),
-    I('b11d', 'd.', 'Trim System (±¼")', [], '', { sub: 1, hdr: true }),
+    I('b11d', 'd.', 'Trim System (±⅛")', [], '', { sub: 1, hdr: true }),
     I('b11d1', '(1)', 'Cyclic Aft / Right', [F('b11d1a', 'lb', { min: 4.7, max: 9, txt: '4,7–9,0 lb' }), F('b11d1b', 'lb', { min: 6, max: 9, txt: '6,0–9,0 lb' })], 'Aft 4,7–9,0 lb · Right 6,0–9,0 lb', { sub: 2 }),
     I('b11d2', '(2)', 'Yaw', [], 'Retorno suave al centro', { sub: 2 }),
     I('b11e', 'e.', 'Beep Time Rate', [], '', { sub: 1, hdr: true }),
@@ -163,8 +163,8 @@ const SECTIONS = [
     I('c2a2', '(2)', 'Pedal Position (R 1–2" Fwd of L)', [], '', { sub: 2 }),
     I('c2b', 'b.', 'Auto Stab Pos (3–7° Up)', [F('c2b', '°', { min: 3, max: 7, txt: '3–7° UP' })], '', { sub: 1 }),
     I('c3', '3.', 'Maximum Power Check', [], 'Datos por motor en Maximum Power Data (pág. 2)', { hdr: true }),
-    I('c3a', 'a.', 'PA', [F('c3pa', 'ft')], '', { sub: 1 }), I('c3b', 'b.', 'FAT', [F('c3fat', '°C')], '', { sub: 1 }),
-    I('c3c', 'c.', 'TGT', [F('mp_tgt1', '°C #1'), F('mp_tgt2', '°C #2')], '866 ± 9 °C (10 min)', { sub: 1 }), I('c3d', 'd.', 'IAS', [F('c3ias', 'kt')], '', { sub: 1 }),
+    I('c3a', 'a.', 'PA', [F('c3pa', 'ft #1'), F('c3pa2', 'ft #2')], '', { sub: 1 }), I('c3b', 'b.', 'FAT', [F('c3fat', '°C #1'), F('c3fat2', '°C #2')], '', { sub: 1 }),
+    I('c3c', 'c.', 'TGT', [F('mp_tgt1', '°C #1'), F('mp_tgt2', '°C #2')], '866 ± 9 °C (10 min)', { sub: 1 }), I('c3d', 'd.', 'IAS', [F('c3ias', 'kt #1'), F('c3ias2', 'kt #2')], '', { sub: 1 }),
     I('c3e', 'e.', 'TRQ', [F('mp_trq1', '% #1'), F('mp_trq2', '% #2')], 'Pasa a TRQobs de Maximum Power Data', { sub: 1 }), I('c3f', 'f.', 'NG', [F('mp_ng1', '% #1'), F('mp_ng2', '% #2')], '', { sub: 1 }),
     I('c4', '4.', 'TGT Limiter', [F('c4a', '°C', { min: 857, max: 901, txt: '866 ± 9 / 891 ± 10 °C' }), F('c4b', '°C', { min: 857, max: 901, txt: '866 ± 9 / 891 ± 10 °C' })], '866 ± 9 °C · 891 ± 10 °C'),
     I('c5', '5.', 'Airspeed 120 KIAS (±5 kts)', [F('c5', 'kts', { min: 115, max: 125, txt: '120 ± 5 kts' })]),
@@ -190,8 +190,8 @@ const SECTIONS = [
     I('c8g1', '(1)', 'Vertical Situation Indicator', [], '', { sub: 2 }), I('c8g2', '(2)', 'Horizontal Situation Indicator', [], 'Piloto/copiloto dentro de 2°', { sub: 2 }),
     I('c8g3', '(3)', 'Altimeter', [], '', { sub: 2 }), I('c8g4', '(4)', 'Vertical Speed Indicator', [], '', { sub: 2 }), I('c8g5', '(5)', 'Magnetic Compass', [], '', { sub: 2 }),
     I('c9', '9.', 'CEFS Fuel Transfer')] },
-  { id: 'sd', t: 'BEFORE/AFTER LANDING · ENGINE SHUTDOWN', pg: 2, col: 0, items: [
-    I('d1', '1.', 'Droop Stops In', [F('d1', '%')], '≈ 50 % RPM R (se digita a mano)'),
+  { id: 'sd', t: 'BEFORE/AFTER LANDING · ENGINE SHUTDOWN', pg: 2, col: 0, photo: true, items: [
+    I('d1', '1.', 'Droop Stops In', [F('d1', '%')], '≈ 50 % RPM R (foto de la PDU o a mano)'),
     I('d2', '2.', 'Post Flight Inspection'), I('d3', '3.', 'MTF Check Sheet'), I('d4', '4.', 'DA Form 2408-13-1 Entries')] },
   { id: 'eco', t: 'ENGINE CHECK OUT PROCEDURES', pg: 2, col: 1, dual: true, items: [
     I('e1', '', 'Chip Detector Circuit · WP 0101 00'), I('e2', '', 'Motor Eng for 30 Sec · 237-MTF'), I('e3', '', 'Priming · WP 0116 00'),
@@ -216,13 +216,29 @@ const CTX = {
 };
 /* Pantalla de origen de cada dato (regla de fuentes 07DIC2026): lo de la CDU sale de la foto de la CDU y lo de la PDU de la foto de la PDU. */
 const SRC = { cdu: ['xp', 'xt', 'op1', 'op2', 'ot1', 'ot2', 'tgt1', 'tgt2', 'ng1', 'ng2', 'fuel'], pdu: ['trq1', 'trq2', 'nr', 'np1', 'np2'] };
-/* map: casilla ← dato · ifEmpty: igual, pero no reemplaza un valor que ya esté en la casilla */
+/* Paso de los segmentos de cada barra: [desde, hasta, paso], una fila por tramo. Una barra solo puede mostrar esos valores.
+   null = paso sin confirmar por el PPM: NO publicar mientras quede alguno. Los dígitos (TGT, NG, TRQ, Fuel) no van aquí. */
+const SEG = { xt: null, xp: null, ot: null, op: null, rpm: null };
+const SEG_OF = { xt: 'xt', xp: 'xp', ot1: 'ot', ot2: 'ot', op1: 'op', op2: 'op', nr: 'rpm', np1: 'rpm', np2: 'rpm' };
+/* Valores que puede mostrar la barra de ese dato, o null si no es barra o no tiene paso definido */
+function segVals(k) {
+  const t = SEG_OF[k] && SEG[SEG_OF[k]]; if (!t) return null;
+  const r = new Set(); t.forEach(([a, b, st]) => { for (let i = 0, x = a; x <= b + 1e-9; x = a + (++i) * st) r.add(Math.round(x * 10) / 10); });
+  return [...r].sort((a, b) => a - b);
+}
+/* Compara una lectura con los segmentos: ok, o los dos segmentos vecinos entre los que quedó. No redondea por su cuenta. */
+function segCheck(k, x) {
+  const vs = segVals(k); if (!vs || vs.includes(x)) return { ok: true };
+  return { ok: false, near: [vs.filter(s => s < x).pop(), vs.find(s => s > x)].filter(s => s !== undefined) };
+}
+/* Solo NG lleva decimal; los demás datos de CDU/PDU son enteros */
+const fmtK = (k, x) => fmt(x, /^ng/.test(k) || x % 1 ? 1 : 0);
+/* map: casilla ← dato */
 const MOMENTS = {
   se: [
     { id: 'm1d', t: 'Motor #1 – Starter dropout', ph: 'idle', map: { s3a: 'ng1' } },
-    { id: 'm1i', t: 'Motor #1 – IDLE', ph: 'idle', map: { s3c: 'ng1', s3d: 'op1' } },
     { id: 'm2d', t: 'Motor #2 – Starter dropout', ph: 'idle', map: { s5a: 'ng2' } },
-    { id: 'm2i', t: 'Motores #1 y #2 en IDLE', ph: 'idle', map: { s5c: 'ng2', s5d: 'op2' }, ifEmpty: { s3c: 'ng1', s3d: 'op1' } },
+    { id: 'm2i', t: 'IDLE – motores #1 y #2', ph: 'idle', map: { s3c: 'ng1', s3d: 'op1', s5c: 'ng2', s5d: 'op2' } },
     { id: 'mdo', t: 'Droop Stops Out', ph: 'idle', map: { s8: 'nr' } },
     { id: 'mgo', t: 'Generadores online', ph: 'idle', map: { s10a: 'nr', s10b: 'nr' } }],
   ru: [{ id: 'mru', t: 'Run-Up 100 % – Torque', ph: 'flt', map: { r1a: 'trq1', r1b: 'trq2' } }],
@@ -231,11 +247,14 @@ const MOMENTS = {
   cr: [
     { id: 'mc80', t: '80 KIAS – Autorrotación', ph: 'auto', map: { c1: 'ias', c1pa: 'pa', c1fat: 'fat', c1onr: 'nr', c1fuel: 'fuel' } },
     { id: 'mc100', t: '100 KIAS – Auto Stab Pos', ph: 'flt', map: { c2: 'ias', c2b: 'stabUp' } },
-    { id: 'mcmp', t: 'Maximum Power Check', ph: 'flt', map: { c3pa: 'pa', c3fat: 'fat', c3ias: 'ias', mp_trq1: 'trq1', mp_trq2: 'trq2', mp_tgt1: 'tgt1', mp_tgt2: 'tgt2', mp_ng1: 'ng1', mp_ng2: 'ng2' } },
-    { id: 'mctl', t: 'TGT Limiter', ph: 'flt', map: { c4a: 'tgt1', c4b: 'tgt2' } },
+    { id: 'mcmp1', t: 'Maximum Power Check – Motor #1', ph: 'flt', eng: '1', map: { c3pa: 'pa', c3fat: 'fat', c3ias: 'ias', mp_trq1: 'trq1', mp_tgt1: 'tgt1', mp_ng1: 'ng1' } },
+    { id: 'mcmp2', t: 'Maximum Power Check – Motor #2', ph: 'flt', eng: '2', map: { c3pa2: 'pa', c3fat2: 'fat', c3ias2: 'ias', mp_trq2: 'trq2', mp_tgt2: 'tgt2', mp_ng2: 'ng2' } },
+    { id: 'mctl1', t: 'TGT Limiter – Motor #1', ph: 'flt', eng: '1', map: { c4a: 'tgt1' } },
+    { id: 'mctl2', t: 'TGT Limiter – Motor #2', ph: 'flt', eng: '2', map: { c4b: 'tgt2' } },
     { id: 'mc120', t: '120 KIAS', ph: 'flt', map: { c5: 'ias' } },
     { id: 'mc145', t: '145 KIAS', ph: 'flt', map: { c6: 'ias' } },
-    { id: 'mcvh', t: 'Vh', ph: 'flt', map: { c7d: 'stab' } }]
+    { id: 'mcvh', t: 'Vh', ph: 'flt', map: { c7d: 'stab' } }],
+  sd: [{ id: 'mdi', t: 'Droop Stops In', ph: 'idle', map: { d1: 'nr' } }]
 };
 /* ---------- referencias y severidad de hallazgos ----------
    Niveles, como en los manuales técnicos:
@@ -303,10 +322,12 @@ const LIM = {
   tgtMax: B([null, 903], [null, 903], 'Maximum Power / TGT Limiter: limitador 866 ± 9 °C (10 min) · 891 ± 10 °C (2,5 min) · rojo > 903 °C', [REF.cdu, 'TM 1-1520-237-MTF, Cruise, paso 3']),
   ng: B([null, 105], [null, 106], 'continuo ≤ 105 % · 105–106 % transitorio 12 s · rojo > 106 %', [REF.ng, REF.cdu]),
   trq100: B([null, 100], [null, 144], 'doble motor > 80 KIAS ≤ 100 % · transitorio 10 s hasta 144 % · rojo > 144 %', [REF.pdu]),
+  trqMono: B([null, 135], [null, 144], 'monomotor ≤ 135 % · transitorio 10 s hasta 144 % · rojo > 144 %', [REF.pdu, 'TM 1-1520-237-MTF, Cruise, paso 3']),
   trq120: B([null, 120], [null, 144], 'doble motor ≤ 80 KIAS ≤ 120 % · transitorio 10 s hasta 144 % · rojo > 144 %', [REF.pdu]),
   nr: B([95, 101], [91, 107], 'normal 95–101 % · transitorio 91–95 / 101–107 % · rojo < 91 / > 107 %', [REF.pdu]),
   nrAuto: B([90, 105], [90, 120], 'autorrotación 90–105 % · 105–110 % transitorio · MTP hasta 120 % en el chequeo · fuera de 90–120 % = rojo', [REF.pdu, 'TM 1-1520-237-10, par. 5-6b', 'TM 1-1520-237-MTF, Cruise, paso 1b'])
 };
+const momById = (sec, id) => (MOMENTS[sec] || []).find(m => m.id === id);
 const PHASE = {
   idle: { xp: LIM.xpIdle, op1: LIM.opIdle, op2: LIM.opIdle, tgt1: LIM.tgtStart, tgt2: LIM.tgtStart, xt: LIM.xt, ot1: LIM.ot, ot2: LIM.ot },
   flt: { xp: LIM.xp, xt: LIM.xt, op1: LIM.op, op2: LIM.op, ot1: LIM.ot, ot2: LIM.ot, tgt1: LIM.tgt, tgt2: LIM.tgt, ng1: LIM.ng, ng2: LIM.ng,
@@ -381,10 +402,10 @@ function evaluate(S) {
     }
   });
   // Maximum power
-  const pa = num(v.c3pa), fat = num(v.c3fat);
-  const tt = C.ttv(fat, pa); out.calc.ttv = tt ? tt.v : null; out.calc.ttvDet = tt ? tt.det : '';
   const etfs = [];
   ['1', '2'].forEach(e => {
+    const n2 = e === '1' ? '' : '2', pa = num(v['c3pa' + n2]), fat = num(v['c3fat' + n2]);
+    const tt = C.ttv(fat, pa); out.calc['ttv' + e] = tt ? tt.v : null; out.calc['ttvDet' + e] = tt ? tt.det : '';
     const trq = num(v['mp_trq' + e]), tsf = num(v['mp_tsf' + e]);
     if (trq === null || tsf === null) return;
     let adj = trq * tsf, det = `${fmt(trq, 1)} × ${fmt(tsf, 3)}`;
@@ -422,14 +443,16 @@ function evaluate(S) {
     Object.entries(m.ctx || {}).forEach(([k, x]) => {
       x = num(x); let l = L[k]; if (x === null || !l) return;
       if (/^trq/.test(k) && l === LIM.trq120 && ias !== null && ias > 80) l = LIM.trq100;
-      if (/^tgt/.test(k) && ['mcmp', 'mctl'].includes(m.id) && l === LIM.tgt) l = LIM.tgtMax;
+      const eng = (momById(m.sec, m.id) || {}).eng;   // chequeo de un motor a la vez: límites de potencia máxima solo para ese motor
+      if (eng && k === 'tgt' + eng) l = LIM.tgtMax;
+      if (eng && k === 'trq' + eng) l = LIM.trqMono;
       if (!outOf(x, l.g)) {
-        if (k === 'xp' && m.ph !== 'idle' && x < 45 && ['hover', 'cr'].includes(m.sec)) W('ctx:' + m.uid + ':' + k, 'nota', { t: 'XMSN Oil Press bajo 45 psi', val: `${fmt(x, 1)} psi`, lim: 'estable 45–60 psi en hover o vuelo nivelado', act: 'Si la lectura es estable en hover o vuelo recto y nivelado, anotar en DA Form 2408-13-1.', ref: ['TM 1-1520-237-10, par. 5-7a'], loc: `Foto leída · ${m.t}`, go: 'mom:' + m.sec });
+        if (k === 'xp' && m.ph !== 'idle' && x < 45 && ['hover', 'cr'].includes(m.sec)) W('ctx:' + m.uid + ':' + k, 'nota', { t: 'XMSN Oil Press bajo 45 psi', val: `${fmtK(k, x)} psi`, lim: 'estable 45–60 psi en hover o vuelo nivelado', act: 'Si la lectura es estable en hover o vuelo recto y nivelado, anotar en DA Form 2408-13-1.', ref: ['TM 1-1520-237-10, par. 5-7a'], loc: `Foto leída · ${m.t}`, go: 'mom:' + m.sec });
         return;
       }
       const red = outOf(x, l.y), full = CTX[k] ? CTX[k].split(' (')[0] : k, unit = (full.match(/\s(psi|°C|%)$/) || [, /TRQ|RPM/.test(full) ? '%' : ''])[1];
       const name = full.replace(/\s(psi|°C|%)$/, '');
-      W('ctx:' + m.uid + ':' + k, red ? 'adv' : 'prec', { t: `${name} ${red ? 'en rango rojo (límite excedido)' : 'en rango de precaución'}`, val: `${fmt(x, 1)} ${unit}`.trim(), lim: l.txt,
+      W('ctx:' + m.uid + ':' + k, red ? 'adv' : 'prec', { t: `${name} ${red ? 'en rango rojo (límite excedido)' : 'en rango de precaución'}`, val: `${fmtK(k, x)} ${unit}`.trim(), lim: l.txt,
         act: red ? (l === LIM.tgtStart ? 'Abortar el arranque. ' : '') + ACT53 : 'Rango amarillo del Cap. 5: verifique el tiempo en ese rango y si exige anotación en DA Form 2408-13-1.',
         ref: [...l.refs, ...(red ? [REF.p53] : [])], loc: `Foto leída · ${m.t}`, go: 'mom:' + m.sec });
     });
@@ -441,8 +464,8 @@ function evaluate(S) {
     if (!it) return;
     W('x:' + id, 'nota', { t: 'Ítem marcado X sin descripción de la deficiencia', val: dm ? `Motor #${dm[2]}` : '', act: 'Escriba la deficiencia; pasa a REMARKS y es obligatoria para generar el PDF.', ref: [`Hoja MTF: ${itemLoc(it)}`, 'Hoja MTF: REMARKS'], loc: itemLoc(it) + (dm ? ` · Motor #${dm[2]}` : ''), go: dm ? 'note:' + id : it.f[0] ? it.f[0].k : 'item:' + it.id });
   });
-  Object.keys(S.ill || {}).forEach(k => { if (S.ill[k]) W(k, 'nota', { t: 'Dato no legible en la foto', act: 'Digítelo a mano desde el instrumento o suba otra foto más clara.', ref: ['Lectura de fotos de la app (CDU/PDU)', REF.cdu] }); });
-  Object.keys(S.conf || {}).forEach(k => { const c = S.conf[k]; if (c) W(k, 'nota', { t: 'Las dos fotos muestran valores distintos', val: `Foto 1: ${fmt(c.a, 1)} · Foto 2: ${fmt(c.b, 1)} (quedó ${fmt(num(v[k]), 1)})`, act: 'Elija en el ítem cuál foto vale.', ref: ['Lectura de fotos de la app (CDU/PDU)'] }); });
+  Object.keys(S.ill || {}).forEach(k => { if (S.ill[k] && !((S.conf || {})[k] || {}).seg) W(k, 'nota', { t: 'Dato no legible en la foto', act: 'Digítelo a mano desde el instrumento o suba otra foto más clara.', ref: ['Lectura de fotos de la app (CDU/PDU)', REF.cdu] }); });
+  Object.keys(S.conf || {}).forEach(k => { const c = S.conf[k]; if (c && c.seg) W(k, 'nota', { t: 'Lectura de barra entre dos segmentos', val: `${fmt(c.a)} o ${fmt(c.b)}`, act: 'Mire la foto y elija en el ítem el último segmento encendido.', ref: ['Lectura de fotos de la app (CDU/PDU)', REF.cdu] }); else if (c) W(k, 'nota', { t: 'Las dos fotos muestran valores distintos', val: `Foto 1: ${fmt(c.a, 1)} · Foto 2: ${fmt(c.b, 1)} (quedó ${fmt(num(v[k]), 1)})`, act: 'Elija en el ítem cuál foto vale.', ref: ['Lectura de fotos de la app (CDU/PDU)'] }); });
   out.warn = out.warn.map((w, i) => [w, i]).sort((a, b) => LVL[a[0].lvl].rank - LVL[b[0].lvl].rank || a[1] - b[1]).map(x => x[0]);
   return out;
 }
@@ -565,7 +588,7 @@ async function buildPDF(S, E, PDFLib) {
   R.push(mpRow('SN: GE-E-', v.mp_sn1 || '', v.mp_sn2 || ''), mpRow('Hours', val('mp_hr1', 1), val('mp_hr2', 1)));
   const tx = e => val('mp_trq' + e) && val('mp_tsf' + e) ? `${val('mp_trq' + e)} x ${val('mp_tsf' + e, 3)} = ${val('mp_adj' + e, 1)}` : '';
   R.push(mpRow('TRQobs x TSF', tx(1), tx(2)));
-  const tv = e => c['mp_adj' + e] !== undefined && c.ttv ? `${fmt(c['mp_adj' + e], 1)} / ${fmt(c.ttv, 1)}` : '';
+  const tv = e => c['mp_adj' + e] !== undefined && c['ttv' + e] ? `${fmt(c['mp_adj' + e], 1)} / ${fmt(c['ttv' + e], 1)}` : '';
   R.push(mpRow('TRQadj/TTV', tv(1), tv(2)), mpRow('STR', val('mp_str1', 3), val('mp_str2', 3)), mpRow('ETF', val('mp_etf1', 2), val('mp_etf2', 2)));
   R.push({ c: [{ w: 0.22, t: 'ATF' }, { w: 0.78, t: val('atf', 2) }] });
   const rr = remarkRows('p2r', ['eco'], 2);
@@ -577,6 +600,6 @@ async function buildPDF(S, E, PDFLib) {
   return await doc.save();
 }
 
-const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, MOMENTS, PHASE, LVL, REF, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
+const MTF = { D, C, SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG, SEG_OF, segVals, segCheck, fmtK, MOMENTS, PHASE, LVL, REF, fieldLoc, itemLoc, evaluate, buildPDF, num, fmt };
 if (typeof module !== 'undefined') module.exports = MTF; else root.MTF = MTF;
 })(this);

@@ -51,7 +51,7 @@ val('r1a', 'r1', 1492); val('r1b', 'r1', 1612);
 ['c1', 'c2', 'c5', 'c6'].forEach(k => val(k, k, 568));
 [['c1pa', 'c1a1'], ['c1fat', 'c1a2'], ['c1da', 'c1a3'], ['c1tnr', 'c1a4'], ['c1onr', 'c1a5'], ['c1zfw', 'c1a6'], ['c1fuel', 'c1a7'], ['c2b', 'c2b']].forEach(([k, id]) => val(k, id, 575));
 val('c7a', 'c7a', 1045); val('c7d', 'c7d', 1045); val('d1', 'd1', 1030);
-const C3 = { c3a: ['c3pa', 'mp_pa'], c3b: ['c3fat', 'mp_fat'], c3c: ['mp_tgt1', 'mp_tgt2'], c3d: ['c3ias', 'mp_ias'], c3e: ['mp_trq1', 'mp_trq2'], c3f: ['mp_ng1', 'mp_ng2'] };
+const C3 = { c3a: ['c3pa', 'c3pa2'], c3b: ['c3fat', 'c3fat2'], c3c: ['mp_tgt1', 'mp_tgt2'], c3d: ['c3ias', 'c3ias2'], c3e: ['mp_trq1', 'mp_trq2'], c3f: ['mp_ng1', 'mp_ng2'] };
 
 async function buildOverlayPDF(S, E, PDFLib, bgBytes) {
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
@@ -95,8 +95,8 @@ async function buildOverlayPDF(S, E, PDFLib, bgBytes) {
   Object.entries(VAL).forEach(([k, [pg, b, i, x]]) => { const t = V(k); if (t) T(pg, t, x, rowY(pg, b, i, x), 'c', 22, k.startsWith('c1') && k.length > 2 ? 64 : 95); });
   // Maximum Power Check (dos columnas por motor)
   Object.entries(C3).forEach(([id, [k1, k2]]) => {
-    const pos = POS[id]; const both = k2 === 'mp_pa' || k2 === 'mp_fat' || k2 === 'mp_ias';
-    const a = V(k1), b2 = both ? V(k1) : V(k2);
+    const pos = POS[id];
+    const a = V(k1), b2 = V(k2);
     if (a) T(2, a, 385, rowY(2, 'E', pos[2], 385), 'c', 22, 120); if (b2) T(2, b2, 540, rowY(2, 'E', pos[2], 540), 'c', 22, 120);
   });
   if (V('c4a')) T(2, V('c4a'), 462, rowY(2, 'E', POS.c4[2], 440), 'c', 22, 110);

@@ -256,7 +256,7 @@ iframe.pv{width:100%;height:60vh;border:1px solid var(--line);border-radius:4px;
 <script src="pdf-lib.min.js"></script>
 <script>
 {
-const { SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, MOMENTS, LVL, evaluate, buildPDF, num, fmt } = MTF;
+const { SECTIONS, ITEMS, TB_REG, VIB, CTX, SRC, SEG_OF, segVals, segCheck, fmtK, MOMENTS, LVL, evaluate, buildPDF, num, fmt } = MTF;
 const KEY = 'mtf-uh60l-v1';
 const AC = ['EJC2100','EJC2101','EJC2102','EJC2103','EJC2104','EJC2105','EJC2106','EJC2135','EJC2136','EJC2137','EJC2138','EJC2139','EJC2140','EJC2141','EJC2142','EJC2144','EJC2145','EJC2146','EJC2147','EJC2149','EJC2150','EJC2151','EJC2153','EJC2155','EJC2156','EJC2157','EJC2158','EJC2159','EJC2161','EJC2162','EJC2168','EJC2169','EJC2170','EJC2171','EJC2172','EJC2173','EJC2174','EJC2177','EJC2178','EJC2179','EJC2180','EJC2181','EJC2182','EJC2183','EJC2184','EJC2186','EJC2187','EJC2189','EJC2190'];
 const PURP = { GMTF: ['Por término inspección 120 horas','Por término inspección PMI I','Por término inspección PMI II','Aeronave nueva','Recepción de aeronave','Otro'],
@@ -311,8 +311,8 @@ function wmsg(k) { const l = fLvl(k); return l ? `<div class="wmsg ${l}"><span c
 function extras(keys) {
   return keys.map(k => [
     wmsg(k),
-    S.ill[k] ? `<div class="rmsg">DATO NO LEGIBLE</div>` : '',
-    S.conf[k] ? `<div class="conf">Fotos no coinciden: ${[S.conf[k].a, S.conf[k].b].map((x, i) => `<button type="button" data-conf="${esc(k)}" data-val="${esc(x)}" aria-pressed="${String(+S.v[k] === +x)}">Foto ${i + 1}: ${esc(fmt(x, 1))}</button>`).join('')}</div>` : ''
+    S.ill[k] && !(S.conf[k] || {}).seg ? `<div class="rmsg">DATO NO LEGIBLE</div>` : '',
+    S.conf[k] ? `<div class="conf">${S.conf[k].seg ? 'La lectura quedó entre dos segmentos de la barra. Mire la foto y elija' : 'Fotos no coinciden'}: ${[S.conf[k].a, S.conf[k].b].map((x, i) => `<button type="button" data-conf="${esc(k)}" data-val="${esc(x)}" aria-pressed="${String(+S.v[k] === +x)}">${S.conf[k].seg ? '' : `Foto ${i + 1}: `}${esc(fmt(x, x % 1 ? 1 : 0))}</button>`).join('')}</div>` : ''
   ].join('')).join('');
 }
 function itemKeys(it) { return it.f.map(f => f.k).concat(it.grid ? it.grid.flatMap(g => ['tx_' + g[0] + '1', 'tx_' + g[0] + '2']) : []); }
@@ -340,7 +340,7 @@ function photoHTML(secId) {
     <label class="f"><b>Foto PDU</b><input type="file" accept="image/*" data-files="${secId}" data-scr="pdu"></label>
     <button class="btn" type="button" data-read="${secId}">Leer fotos</button></div>
     <div class="status" id="st-${secId}"></div>
-    ${done.map(m => `<div class="mom"><b>${esc(m.t)}</b> <small>${esc(m.time || '')}</small><div class="kv">${Object.entries(m.ctx).filter(([, x]) => x !== null && x !== undefined).map(([k, x]) => `<span>${esc((CTX[k] || k).split(' (')[0])}: <b>${esc(x === 'ILEGIBLE' ? 'no legible' : fmt(x, 1))}</b></span>`).join('')}</div>
+    ${done.map(m => `<div class="mom"><b>${esc(m.t)}</b> <small>${esc(m.time || '')}</small><div class="kv">${Object.entries(m.ctx).filter(([, x]) => x !== null && x !== undefined).map(([k, x]) => `<span>${esc((CTX[k] || k).split(' (')[0])}: <b>${esc(x === 'ILEGIBLE' ? 'no legible' : fmtK(k, x))}</b></span>`).join('')}</div>
       <button class="btn ghost" type="button" data-delmom="${esc(m.uid)}" style="margin-top:6px">Quitar lectura</button></div>`).join('')}
   </div>`;
 }
@@ -374,7 +374,7 @@ function p2View() {
   const v = S.v, c = E.calc, inp = (k, ph, mode) => `<input inputmode="${mode || 'decimal'}" data-k="${k}" value="${esc(v[k] ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} class="${wcls(k)}" aria-label="${esc(k)}">`;
   const eco = SECTIONS.find(s => s.id === 'eco');
   const lastOpts = k => `<select data-k="${k}"><option value="">—</option>${Array.from({ length: 12 }, (_, i) => (1 - i / 100).toFixed(2)).map(x => `<option ${v[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
-  const w = keys => keys.map(wmsg).join('');
+  const w = keys => keys.map(wmsg).join(''), n2 = e => e === '1' ? '' : '2';
   return `<section class="card"><h2>Engine Check Out Procedures</h2><p class="lead">Abiertas para ambos motores; marque solo las que se ejecutaron.</p>
     <div class="scroll"><table class="t"><thead><tr><th>Procedimiento</th><th>#1</th><th>#2</th></tr></thead><tbody>${eco.items.map(it => `<tr><td>${esc(it.t)}${['1', '2'].map(e => S.m[it.id + '_' + e] === 'x' ? `<textarea rows="2" data-note="${it.id}_${e}" placeholder="Deficiencia motor #${e}">${esc(S.note[it.id + '_' + e] || '')}</textarea>` : '').join('')}</td><td>${seg(it.id + '_1', S.m[it.id + '_1'])}</td><td>${seg(it.id + '_2', S.m[it.id + '_2'])}</td></tr>`).join('')}</tbody></table></div></section>
   <section class="card"><h2>Main Rotor Track and Balance</h2><p class="lead">Pegue el reporte del equipo de vibraciones o digite a mano. Trk Sprd (mm) se digita a mano. Límites: Gnd Bal 0,2 · A+B 0,25 · A−B 0,2 ips.</p>
@@ -385,13 +385,13 @@ function p2View() {
     <label class="f"><b>SN GE-E-</b>${inp('hit_sn' + e, '', 'text')}</label><label class="f"><b>PA (ft)</b>${inp('hit_pa' + e)}</label><label class="f"><b>OAT (°C)</b>${inp('hit_oat' + e)}</label><label class="f"><b>IAS (kt)</b>${inp('hit_ias' + e)}</label>
     ${[1, 2, 3].map(i => `<label class="f"><b>${['1st', '2nd', '3rd'][i - 1]} Read (°C)</b>${inp(`hit_r${i}_${e}`)}</label>`).join('')}
     <div class="calc">Table <b>${c['hit_tab' + e] ?? '—'}</b> °C · Margin <b>${c['hit_m' + e] ?? '—'}</b> °C<br>Acceptance: +20 → <b>${c['hit_p' + e] ?? '—'}</b> · −20 → <b>${c['hit_n' + e] ?? '—'}</b><span class="det">${esc(c['hit_tabDet' + e] || '')}</span></div></div>`).join('')}</div></section>
-  <section class="card"><h2>Maximum Power Data</h2><p class="lead">Se hallan TTV, STR, ETF y ATF con PA y FAT del Maximum Power Check (Cruise 3). Puede digitarlos aquí; es el mismo dato de Cruise 3.</p>
-    <div class="grid"><label class="f"><b>PA (ft) — Cruise 3a</b>${inp('c3pa', '', 'numeric')}</label><label class="f"><b>FAT (°C) — Cruise 3b</b>${inp('c3fat', '', 'decimal')}</label>
-    <div class="calc"><span class="det" style="margin:0">TTV · Fig. 12</span><b>${c.ttv === null || c.ttv === undefined ? '—' : esc(fmt(c.ttv, 1)) + ' %'}</b><span class="det">${c.ttv ? esc(c.ttvDet) : 'Falta PA y/o FAT: sin TTV no se puede hallar STR, ETF ni ATF.'}</span></div></div>
+  <section class="card"><h2>Maximum Power Data</h2><p class="lead">Se hallan TTV, STR, ETF y ATF con PA y FAT del Maximum Power Check de cada motor (Cruise 3). Puede digitarlos aquí; es el mismo dato de Cruise 3.</p>
     <div class="grid" style="margin-top:14px">${['1', '2'].map(e => `<div><h3>Motor #${e}</h3>
+    <label class="f"><b>PA (ft) — Cruise 3a</b>${inp('c3pa' + n2(e), '', 'numeric')}</label><label class="f"><b>FAT (°C) — Cruise 3b</b>${inp('c3fat' + n2(e), '', 'decimal')}</label>
+    <div class="calc"><span class="det" style="margin:0">TTV · Fig. 12</span><b>${c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : '—'}</b><span class="det">${c['ttv' + e] ? esc(c['ttvDet' + e]) : 'Falta PA y/o FAT de este motor: sin TTV no se puede hallar STR ni ETF.'}</span></div>
     <label class="f"><b>SN GE-E-</b>${inp('mp_sn' + e, '', 'text')}</label><label class="f"><b>Hours</b>${inp('mp_hr' + e)}</label>
     <label class="f"><b>TRQobs (%)</b>${inp('mp_trq' + e)}</label><label class="f"><b>TSF</b>${inp('mp_tsf' + e, '1.000')}</label>
-    ${num(v.c3fat) !== null && num(v.c3fat) <= -14 ? `<label class="f"><b>TGTref Fig. 7 (°C)</b>${inp('mp_tgtref' + e)}</label><label class="f"><b>TGT indicada (°C)</b>${inp('mp_tgt' + e)}</label>` : ''}
+    ${num(v['c3fat' + n2(e)]) !== null && num(v['c3fat' + n2(e)]) <= -14 ? `<label class="f"><b>TGTref Fig. 7 (°C)</b>${inp('mp_tgtref' + e)}</label><label class="f"><b>TGT indicada (°C)</b>${inp('mp_tgt' + e)}</label>` : ''}
     <label class="f"><b>Último ETF registrado</b>${lastOpts('mp_last' + e)}</label>
     ${mpSteps(e)}${w(['mp_etf' + e, 'mp_tgtref' + e])}</div>`).join('')}</div>
     <ol class="steps atf" id="mp-atf"><li><span>ATF = promedio de los dos ETF</span><b>${c.atf === undefined ? '—' : esc(fmt(c.atf, 2))}</b><small>${c.atf === undefined ? 'Se calcula cuando ambos motores tienen ETF.' : esc(c.atfDet) + (c.atf >= 0.9 ? ' · cumple (≥ 0,90)' : ' · NO cumple (mín. 0,90)')}</small></li></ol>${w(['mp_atf'])}</section>`;
@@ -402,7 +402,7 @@ function p2View() {
     const drop = etf !== undefined && last !== null ? ` · Variación vs. último ${fmt(last, 2)}: ${fmt(last - etf, 2)} ${last - etf > 0.05 ? '(> 0,05 → Troubleshooting WP 0075)' : '(≤ 0,05, aceptable)'}` : '';
     return `<ol class="steps ${E.fieldWarn['mp_etf' + e] ? 'warn' : ''}" id="mp-etf${e}">
       ${st('TRQadj = TRQobs × TSF', adj !== undefined ? esc(fmt(adj, 1)) + ' %' : null, adj !== undefined ? esc(c['mp_adjDet' + e]) : 'Digite TRQobs y TSF.')}
-      ${st('TTV (Fig. 12, con PA y FAT)', c.ttv ? esc(fmt(c.ttv, 1)) + ' %' : null, c.ttv ? 'Interpolado arriba' : 'Falta PA y/o FAT.')}
+      ${st('TTV (Fig. 12, con PA y FAT)', c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : null, c['ttv' + e] ? 'Interpolado arriba' : 'Falta PA y/o FAT.')}
       ${st('STR = TRQadj ÷ TTV', str !== undefined ? esc(fmt(str, 3)) : null, str !== undefined ? esc(c['mp_strDet' + e]) : 'Requiere TRQadj y TTV.')}
       ${st('ETF = 1 − (1 − STR) ÷ k(FAT)', etf !== undefined ? esc(fmt(etf, 2)) : null, etf !== undefined ? esc(c['mp_etfDet' + e]) + ' · ' + ok + esc(drop) : 'Requiere STR y FAT.')}
     </ol>`;
@@ -495,7 +495,7 @@ document.addEventListener('click', e => {
   if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
   const gb = e.target.closest('[data-go]'); if (gb) { const w = E.warn[+gb.dataset.go]; if (w) goTo(w); return; }
   const jb = e.target.closest('[data-jump]'); if (jb) { e.preventDefault(); const t = document.getElementById(jb.dataset.jump); if (t) t.scrollIntoView({ block: 'start' }); return; }
-  const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; softRender(); return; }
+  const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; delete S.ill[cb.dataset.conf]; if (S.conf[cb.dataset.conf].seg) delete S.conf[cb.dataset.conf]; softRender(); return; }
   const rd = e.target.closest('[data-read]'); if (rd) { readPhotos(rd.dataset.read); return; }
   if (e.target.closest('[data-tbread]')) { const ta = document.querySelector('[data-tbtext]'); TBTXT = ta ? ta.value : ''; TBP = TBTXT.trim() ? tbParse(TBTXT) : null; render(); return; }
   if (e.target.closest('[data-tbapply]')) { if (TBP) tbApply(); return; }
@@ -604,6 +604,8 @@ async function shrink(file) {
 }
 const GRID_CTX = { rpm: ['np1', 'np2'], xt: ['xt', 'xt'], xp: ['xp', 'xp'], ot: ['ot1', 'ot2'], op: ['op1', 'op2'], tgt: ['tgt1', 'tgt2'], ng: ['ng1', 'ng2'], trq: ['trq1', 'trq2'] };
 const momOf = (secId, id) => (MOMENTS[secId] || []).find(m => m.id === id);
+/* Lista cerrada de valores posibles por barra, para la instrucción de lectura */
+const segTxt = keys => [...keys].filter(k => segVals(k)).map(k => `\n  · ${k}: solo puede ser ${segVals(k).join(', ')}`).join('');
 const CTXL = k => (CTX[k] || k).split(' (')[0];
 async function readPhotos(secId) {
   const fis = [...document.querySelectorAll(`[data-files="${secId}"]`)].filter(i => i.files.length), ms = document.querySelector(`[data-mom="${secId}"]`);
@@ -626,8 +628,8 @@ async function readWith(secId, mom, files, say, scr) {
   const prompt = `Eres asistente de un piloto de pruebas de mantenimiento de UH-60L. Lee los instrumentos de cabina en las ${files.length} foto(s) adjuntas (en orden: foto1${files.length > 1 ? ', foto2' : ''}). Momento: "${mom.t}".
 Reglas de lectura:
 - CDU (Central Display Unit): MAIN FUEL en dígitos (lb). TGT en dígitos °C. NG en dígitos: muestra 3 dígitos sin coma y el valor real es dos enteros y un decimal (901 = 90.1).
-- Barras verticales de la CDU: XMSN TEMP (°C x10), XMSN PRESS (psi, escala no lineal 0-30-40-50-60-70-110-190), ENG OIL TEMP (°C x10), ENG OIL PRESS (psi, escala no lineal 12-20-30-50-70-90-100-120-170). Lee el último segmento encendido e interpola solo entre las marcas vecinas.
-- PDU: %TRQ en dígitos, 2 dígitos por motor (#1 izquierda, #2 derecha). %RPM 1, R, 2 son barras (escala no lineal 90-95-100-105-110).
+- Barras verticales de la CDU: XMSN TEMP (°C x10), XMSN PRESS (psi, escala no lineal 0-30-40-50-60-70-110-190), ENG OIL TEMP (°C x10), ENG OIL PRESS (psi, escala no lineal 12-20-30-50-70-90-100-120-170). Estas barras avanzan por segmentos: escribe el valor del último segmento encendido. NUNCA interpoles ni escribas un valor intermedio.${segTxt(keys)}
+- PDU: %TRQ en dígitos, 2 dígitos por motor (#1 izquierda, #2 derecha). %RPM 1, R, 2 son barras por segmentos (escala no lineal 90-95-100-105-110): valor del último segmento encendido, sin interpolar.
 - Velocímetro (IAS) en nudos; altímetro en pies (PA con 29.92); FAT en °C; STAB POS en grados (stab = abajo, stabUp = arriba).
 - Si el mismo dato tiene número y barra, manda el número.
 - Valor que se ve pero no se puede leer con seguridad: "ILEGIBLE". Valor que no aparece en la foto: null. No adivines.
@@ -642,7 +644,7 @@ ${list}`;
     let js; try { js = JSON.parse(txt.slice(i0, i1 + 1)); } catch (e) { throw new Error('la respuesta no es JSON válido'); }
     const f1 = js.foto1 || (Array.isArray(js.fotos) ? js.fotos[0] : null) || (js.foto2 ? {} : js), f2 = js.foto2 || (Array.isArray(js.fotos) ? js.fotos[1] : null) || {};
     const out = applyReading(secId, mom, f1 || {}, f2 || {}, scr);
-    const readTxt = Object.entries(out.ctx).map(([k, x]) => `${CTXL(k)} ${x === 'ILEGIBLE' ? 'no legible' : fmt(x, 1)}`).join(' · ');
+    const readTxt = Object.entries(out.ctx).map(([k, x]) => `${CTXL(k)} ${x === 'ILEGIBLE' ? 'no legible' : fmtK(k, x)}`).join(' · ');
     const raw = `<details class="raw"><summary>Ver respuesta de Claude</summary><pre>${esc(txt.slice(0, 2000))}</pre></details>`;
     let html;
     if (!Object.keys(out.ctx).length) html = `<b>Claude no encontró valores legibles en la foto.</b> Revise que se vean la CDU o la PDU.${raw}`;
@@ -696,15 +698,22 @@ function applyReading(secId, mom, f1raw, f2raw, scrIn) {
     const r = pickSrc(k, fixNG(k, f1[k]), fixNG(k, f2[k]), scr); if (!r) return;
     ctx[k] = r.ill ? 'ILEGIBLE' : r.v; if (r.conf) conf[k] = r.conf;
   });
+  // Barras: un valor que ningún segmento puede mostrar no se escribe; el PPM elige entre los dos segmentos vecinos
+  const seg = {};
+  Object.keys(ctx).forEach(k => {
+    if (typeof ctx[k] !== 'number' || !SEG_OF[k]) return;
+    const r = segCheck(k, ctx[k]); if (r.ok) return;
+    delete conf[k]; if (r.near.length === 2) seg[k] = r.near; ctx[k] = 'ILEGIBLE';
+  });
   const set = (field, ck, label) => {
     if (!(ck in ctx)) return;
-    if (ctx[ck] === 'ILEGIBLE') { S.ill[field] = true; delete S.v[field]; }
+    delete S.conf[field];
+    if (ctx[ck] === 'ILEGIBLE') { S.ill[field] = true; delete S.v[field]; if (seg[ck]) S.conf[field] = { a: seg[ck][0], b: seg[ck][1], seg: true }; }
     else { S.v[field] = String(Math.round(ctx[ck] * 10) / 10); delete S.ill[field]; if (conf[ck]) S.conf[field] = conf[ck]; else delete S.conf[field]; }
     S.src[field] = true; filled.push(label || FIELD_LABEL[field] || field);
   };
   if (mom.grid) Object.entries(GRID_CTX).forEach(([g, [c1, c2]]) => { set('tx_' + g + '1', c1, 'Taxi ' + g.toUpperCase() + ' #1'); if (!['xt', 'xp'].includes(g)) set('tx_' + g + '2', c2, 'Taxi ' + g.toUpperCase() + ' #2'); });
   Object.entries(mom.map).forEach(([field, ck]) => set(field, ck));
-  Object.entries(mom.ifEmpty || {}).forEach(([field, ck]) => { if ((S.v[field] ?? '') === '') set(field, ck); });
   if (S.firstFuel === '' && typeof ctx.fuel === 'number') S.firstFuel = String(ctx.fuel);
   S.moments.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sec: secId, id: mom.id, t: mom.t, ph: mom.ph, ctx, time: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) });
   softRender();
