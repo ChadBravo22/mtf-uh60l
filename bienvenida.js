@@ -107,9 +107,10 @@
     try {
       await carga3D(); if (!el || h3d) return;
       const cv = el.querySelector('canvas');
-      h3d = BlackHawk3D.mount(cv, { yaw: .62, pitch: .08, fit: 7, cx: .5, cy: .8, ly: .05, speed: paso === 'test' ? 16 : 6, hemi: 2.6, key: 3.4, rim: '#7CCBFF', rimI: 3 });
-      el.querySelector('.h-3d img').hidden = true; cv.hidden = false;
-    } catch (e) { /* sin WebGL queda la imagen fija */ }
+      const m = h3d = BlackHawk3D.mount(cv, { base: 'bienvenida/', yaw: .62, pitch: .11, fit: 9, alto: 4.2, px: 3, y: .3, giro: 24, speed: paso === 'test' ? 16 : 6, exp: 1.25, key: 3, rim: '#7CCBFF', rimI: 2.6 });
+      await m.listo; if (!el || h3d !== m) return;
+      cv.hidden = false; el.querySelector('.h-3d img').hidden = true; m.draw();
+    } catch (e) { if (h3d) { h3d.stop(); h3d = null; } /* sin WebGL o sin el modelo queda la imagen fija */ }
   }
 
   const RESTO = () => [...document.body.children].filter(x => x !== el && !/^(SCRIPT|STYLE)$/.test(x.tagName));
@@ -125,7 +126,7 @@
       if (el) return; o = op; res = null; Object.assign(R, { ptype: '', purpose: '', aircraft: '' }); paso = op.preguntar ? 'tipo' : 'inicio';
       el = document.createElement('div'); el.className = 'hola'; el.id = 'hola'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Bienvenida');
       el.innerHTML = `<div class="h-esc"><div class="h-top"><img src="escudo.png" alt="Escudo del Ejército Nacional"><span>MTF UH-60L Check Sheet</span></div><h1>${MSG}</h1>
-        <div class="h-3d"><img src="bienvenida/blackhawk.png" alt=""><canvas hidden role="img" aria-label="Black Hawk del Ejército en 3D; arrastre para girarlo"></canvas></div></div><div class="h-pan" aria-live="polite"></div>`;
+        <div class="h-3d"><img src="bienvenida/blackhawk.png" alt=""><canvas hidden role="img" aria-label="Black Hawk del Ejército en 3D, girando sobre su eje; arrastre para girarlo"></canvas></div></div><div class="h-pan" aria-live="polite"></div>`;
       document.body.appendChild(el); document.body.classList.add('con-hola'); RESTO().forEach(x => { x.inert = true; });
       el.addEventListener('click', clic); pinta(true); monta();
     }
