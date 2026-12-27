@@ -1,0 +1,133 @@
+/* Bienvenida: mensaje, Black Hawk en 3D, TEST (autochequeo real de la app) y las preguntas para empezar la hoja.
+   No conoce la hoja: recibe los datos en open() y devuelve la decisión con seguir() o empezar(). */
+(function () {
+  const MSG = 'Somos la minoría selecta, haciendo mantenimiento de calidad.';
+  const TIPOS = [['GMTF', 'General Maintenance Test Flight'], ['LMTF', 'Limited Maintenance Test Flight']];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  let el, o, h3d, paso, res, corrida = 0;
+
+  /* ---------- autochequeo ---------- */
+  const CHK = [
+    ['Formato original de la hoja', async () => {
+      const r = await fetch('formato.pdf'); if (!r.ok) return ['no', 'No cargó'];
+      const b = new Uint8Array(await r.arrayBuffer());
+      return String.fromCharCode(...b.slice(0, 5)) === '%PDF-' ? ['ok', 'OK'] : ['no', 'Dañado'];
+    }],
+    ['Límites TM 1-1520-237-10, Cap. 5', async () => {
+      // Prueba con un valor conocido: 101 %RPM está en rango y 102 debe dar aviso
+      const ph = MTF.MOMENTS.taxi[0].ph;
+      const n = x => MTF.evaluate({ h: {}, m: {}, v: {}, note: {}, rem: {}, ill: {}, conf: {}, src: {}, bar: {}, moments: [{ uid: 't', sec: 'taxi', t: 'TEST', ph, ctx: { np1: x, nr: x, np2: x } }] }).warn.filter(w => /RPM/.test(w.t)).length;
+      return n(101) === 0 && n(102) === 3 ? ['ok', 'OK'] : ['no', 'Falla'];
+    }],
+    ['Conexión para leer las fotos', async () => {
+      const url = (window.MTF_CONFIG || {}).proxyUrl;
+      if (!url) return window.claude && await window.claude.use('sample') ? ['ok', 'OK'] : ['av', 'No disponible'];
+      if (!navigator.onLine) return ['av', 'Sin señal'];
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+      try { await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: c.signal }); return ['ok', 'OK']; }   // solo toca el servidor; no lee nada ni gasta
+      catch (e) { return ['av', 'Sin conexión']; } finally { clearTimeout(t); }
+    }],
+    ['Guardado en este dispositivo', async () => {
+      try { localStorage.setItem('mtf-test', '1'); const ok = localStorage.getItem('mtf-test') === '1'; localStorage.removeItem('mtf-test'); return ok ? ['ok', 'OK'] : ['no', 'No guarda']; }
+      catch (e) { return ['no', 'No guarda']; }
+    }]
+  ];
+
+  async function test() {
+    const yo = ++corrida; res = CHK.map(() => null); paso = 'test'; pinta();
+    if (h3d) h3d.speed(16);
+    for (let i = 0; i < CHK.length; i++) {
+      const [r] = await Promise.all([CHK[i][1]().catch(() => ['no', 'Falla']), espera(420)]);
+      if (yo !== corrida || !el) return;
+      res[i] = r; marca();
+    }
+    await espera(350); if (yo !== corrida || !el) return;
+    paso = 'fin'; pinta();
+  }
+  function marca() {
+    el.querySelectorAll('.h-seg i').forEach((s, i) => { const r = res && res[Math.floor(i / 5)];
+      s.className = r ? r[0] : !res && o.hoja && i < Math.round(o.hoja.avance[0] / o.hoja.avance[1] * 20) ? 'ok' : ''; });
+    el.querySelectorAll('.h-chk b').forEach((b, i) => { const r = res && res[i]; b.className = r ? r[0] : ''; b.textContent = r ? r[1] : '- -'; });
+  }
+
+  /* ---------- pantallas ---------- */
+  const lista = () => `<ul class="h-chk">${CHK.map(c => `<li><span>${esc(c[0])}</span><b>- -</b></li>`).join('')}</ul>`;
+  const btn = (a, t, g) => `<button class="btn${g ? ' ghost' : ''}" type="button" data-a="${a}">${esc(t)}</button>`;
+  const ops = (arr, sel, cls) => `<div class="h-ops ${cls || ''}">${arr.map(x => { const [v, d] = Array.isArray(x) ? x : [x]; return `<button type="button" data-op="${esc(v)}" aria-pressed="${sel === v}">${esc(v)}${d ? `<small>${esc(d)}</small>` : ''}</button>`; }).join('')}</div>`;
+  const R = {};
+  const VISTA = {
+    inicio: () => o.hoja
+      ? `<h2 tabindex="-1">Tiene una hoja sin terminar</h2><p>${esc(o.hoja.txt)}</p><p class="h-av"><span><b>${o.hoja.avance[0]}</b> de ${o.hoja.avance[1]} ítems marcados</span><span><b>${o.hoja.alertas}</b> ${o.hoja.alertas === 1 ? 'alerta' : 'alertas'}</span></p><div class="h-pie">${btn('seguir', 'Continuar en ' + o.hoja.vista)}<div class="h-dos">${btn('test', 'TEST', 1)}${btn('nueva', 'Otra prueba', 1)}</div></div>`
+      : `<p>Bienvenido, piloto. Presione TEST: el rotor toma vueltas y la app se revisa sola.</p>${lista()}<div class="h-pie">${btn('test', 'TEST')}${btn('saltar', 'Entrar sin TEST', 1)}</div>`,
+    test: () => `<h2 tabindex="-1">Revisando la app</h2>${lista()}`,
+    fin: () => {
+      const no = res.some(r => r[0] === 'no'), av = res.some(r => r[0] === 'av');
+      return `<h2 tabindex="-1">${no ? 'La app tiene una falla' : av ? 'Lista, sin lectura de fotos' : 'App lista'}</h2>${lista()}
+        ${no ? '<p>Cierre la app, ábrala con internet y repita el TEST antes de usarla.</p>' : av ? '<p>Puede trabajar la hoja; los valores se digitan a mano hasta que vuelva la conexión.</p>' : ''}
+        <div class="h-pie">${o.hoja ? btn('seguir', 'Continuar en ' + o.hoja.vista) + btn('nueva', 'Otra prueba', 1) : btn('tipo', 'Continuar') + (no ? btn('test', 'Repetir TEST', 1) : '')}</div>`;
+    },
+    borrar: () => `<h2 tabindex="-1">¿Empezar otra prueba?</h2><p>Se borra de este dispositivo la hoja ${esc(o.hoja.txt)}. Genere antes el PDF si lo necesita.</p><div class="h-pie">${btn('seguir', 'Conservar la hoja y continuar')}${btn('tipo', 'Borrar y empezar', 1)}</div>`,
+    tipo: () => `<h2 tabindex="-1">¿Qué prueba hace hoy?</h2>${ops(TIPOS, R.ptype)}<div class="h-pie">${btn('saltar', 'Llenarlo en la hoja', 1)}</div>`,
+    prop: () => `<h2 tabindex="-1">¿Cuál es el propósito?</h2>${ops(o.purp[R.ptype], R.purpose)}<div class="h-pie">${btn('tipo', 'Atrás', 1)}</div>`,
+    aero: () => `<h2 tabindex="-1">¿En qué aeronave?</h2>${ops(o.ac.concat('Otra'), R.aircraft, 'ac')}<div class="h-pie">${btn('prop', 'Atrás', 1)}</div>`
+  };
+  function pinta(quieto) {
+    const preg = ['tipo', 'prop', 'aero'].includes(paso);
+    el.classList.toggle('preg', preg);
+    el.querySelector('.h-pan').innerHTML = (preg ? `<span class="h-n">${['tipo', 'prop', 'aero'].indexOf(paso) + 1} de 3</span>` : `<div class="h-seg" aria-hidden="true">${'<i></i>'.repeat(20)}</div>`) + VISTA[paso]();
+    marca();
+    if (quieto) return;
+    el.scrollTop = 0; const t = el.querySelector('.h-pan h2'); if (t) t.focus({ preventScroll: true });
+  }
+  function clic(e) {
+    const op = e.target.closest('[data-op]'), a = e.target.closest('[data-a]');
+    if (op) {
+      const v = op.dataset.op;
+      if (paso === 'tipo') { if (R.ptype !== v) R.purpose = ''; R.ptype = v; paso = 'prop'; pinta(); }
+      else if (paso === 'prop') { R.purpose = v; paso = 'aero'; pinta(); }
+      else if (paso === 'aero') { R.aircraft = v; const x = { ...R }; cerrar(); o.empezar(x); }
+      return;
+    }
+    if (!a) return;
+    const k = a.dataset.a;
+    if (k === 'test') test();
+    else if (k === 'seguir') { cerrar(); o.seguir(); }
+    // Sin responder nada: si se había aceptado borrar, la hoja queda en blanco; si no, abre como estaba
+    else if (k === 'saltar') { cerrar(); if (o.hoja && paso === 'tipo') o.empezar({}); else o.seguir(); }
+    else { paso = k === 'nueva' ? 'borrar' : k; pinta(); }
+  }
+
+  /* ---------- Black Hawk ---------- */
+  function carga3D() {
+    if (window.BlackHawk3D) return Promise.resolve();
+    return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'bienvenida/blackhawk-3d.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  }
+  async function monta() {
+    try {
+      await carga3D(); if (!el || h3d) return;
+      const cv = el.querySelector('canvas');
+      h3d = BlackHawk3D.mount(cv, { yaw: .62, pitch: .08, fit: 7, cx: .5, cy: .8, ly: .05, speed: paso === 'test' ? 16 : 6, hemi: 2.6, key: 3.4, rim: '#7CCBFF', rimI: 3 });
+      el.querySelector('.h-3d img').hidden = true; cv.hidden = false;
+    } catch (e) { /* sin WebGL queda la imagen fija */ }
+  }
+
+  const RESTO = () => [...document.body.children].filter(x => x !== el && !/^(SCRIPT|STYLE)$/.test(x.tagName));
+  function cerrar() {
+    corrida++; try { sessionStorage.setItem('mtf-hola', '1'); } catch (e) {}
+    if (h3d) { h3d.stop(); h3d = null; }
+    RESTO().forEach(x => { x.inert = false; }); document.body.classList.remove('con-hola'); el.remove(); el = null;
+  }
+  window.MTFHola = {
+    vista() { try { return sessionStorage.getItem('mtf-hola') === '1'; } catch (e) { return false; } },
+    /* op: { hoja: null | {txt, vista, avance: [hechos, total], alertas}, purp, ac, seguir(), empezar({ptype,purpose,aircraft}), preguntar } */
+    open(op) {
+      if (el) return; o = op; res = null; Object.assign(R, { ptype: '', purpose: '', aircraft: '' }); paso = op.preguntar ? 'tipo' : 'inicio';
+      el = document.createElement('div'); el.className = 'hola'; el.id = 'hola'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Bienvenida');
+      el.innerHTML = `<div class="h-esc"><div class="h-top"><img src="escudo.png" alt="Escudo del Ejército Nacional"><span>MTF UH-60L Check Sheet</span></div><h1>${MSG}</h1>
+        <div class="h-3d"><img src="bienvenida/blackhawk.png" alt=""><canvas hidden role="img" aria-label="Black Hawk del Ejército en 3D; arrastre para girarlo"></canvas></div></div><div class="h-pan" aria-live="polite"></div>`;
+      document.body.appendChild(el); document.body.classList.add('con-hola'); RESTO().forEach(x => { x.inert = true; });
+      el.addEventListener('click', clic); pinta(true); monta();
+    }
+  };
+})();

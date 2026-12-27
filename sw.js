@@ -1,8 +1,9 @@
 // Funciona sin señal: guarda la app en el dispositivo. La lectura de fotos sí necesita internet.
 // Al publicar cambios, suba el número de VERSION para que los dispositivos tomen la nueva versión.
-const VERSION = 'mtf-v15';
+const VERSION = 'mtf-v16';
 const FILES = ['./', 'index.html', 'config.js', 'web-bridge.js', 'data.js', 'core.js', 'overlay.js', 'pdf-lib.min.js',
-  'formato.pdf', 'escudo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
+  'formato.pdf', 'escudo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
+  'bienvenida.js', 'bienvenida/blackhawk-3d.min.js', 'bienvenida/blackhawk.png', 'bienvenida/fondo-montana.jpg', 'fuentes/b612-400.woff2', 'fuentes/b612-700.woff2'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
