@@ -211,7 +211,7 @@ body.con-hola{overflow:hidden}
 .hola{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
 .hola[hidden]{display:none}
 .h-esc{position:relative;flex:none;padding:calc(20px + env(safe-area-inset-top)) 20px 0;overflow:hidden}
-.hola::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0B0D0ED9 0%,#0B0D0E80 24%,#0B0D0E2E 46%,#0B0D0E73 68%,#0B0D0EA6 100%),url(bienvenida/fondo-rio.jpg) center/cover}
+.hola::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0B0D0ED9 0%,#0B0D0E80 24%,#0B0D0E2E 46%,#0B0D0E73 68%,#0B0D0EA6 100%),var(--fondo,url(bienvenida/fondo-rio.jpg)) center/cover}
 .h-esc>*{position:relative}
 .h-top,.h-esc h1,.h-pan{width:100%;max-width:620px;margin-inline:auto}
 .h-top{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--ink)}

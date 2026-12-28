@@ -3,7 +3,7 @@
 const VERSION = 'mtf-v18';
 const FILES = ['./', 'index.html', 'config.js', 'web-bridge.js', 'data.js', 'core.js', 'overlay.js', 'pdf-lib.min.js',
   'formato.pdf', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
-  'bienvenida.js', 'bienvenida/blackhawk-3d.min.js', 'bienvenida/blackhawk.bin', 'bienvenida/blackhawk-color.webp', 'bienvenida/blackhawk-orm.webp', 'bienvenida/blackhawk.png', 'bienvenida/fondo-rio.jpg', 'bienvenida/escudo-bamav2.webp', 'bienvenida/escudo-canto.webp', 'fuentes/b612-400.woff2', 'fuentes/b612-700.woff2'];
+  'bienvenida.js', 'bienvenida/blackhawk-3d.min.js', 'bienvenida/blackhawk.bin', 'bienvenida/blackhawk-color.webp', 'bienvenida/blackhawk-orm.webp', 'bienvenida/blackhawk.png', 'bienvenida/fondo-rio.jpg', 'bienvenida/fondo-cola.jpg', 'bienvenida/fondo-curva.jpg', 'bienvenida/fondo-tarde.jpg', 'bienvenida/fondo-selva.jpg', 'bienvenida/escudo-bamav2.webp', 'bienvenida/escudo-canto.webp', 'fuentes/b612-400.woff2', 'fuentes/b612-700.woff2'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

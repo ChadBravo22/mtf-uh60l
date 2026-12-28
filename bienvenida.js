@@ -121,6 +121,14 @@
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(x => e.addEventListener(x, no)); e.addEventListener('contextmenu', x => x.preventDefault());
   }
 
+  /* Foto de fondo: cambia sola cada 8 días según la fecha del equipo, también sin señal. El ciclo empezó el 28DIC2026 con la del río.
+     Para sumar una foto: guardarla en bienvenida/, ponerla aquí y en FILES de sw.js. */
+  const FONDOS = ['rio', 'cola', 'curva', 'tarde', 'selva'], DIAS = 8;
+  function fondo(h = new Date()) {
+    const d = Math.floor((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(2026, 11, 28)) / 864e5 / DIAS), n = FONDOS.length;
+    return `bienvenida/fondo-${FONDOS[((d % n) + n) % n]}.jpg`;
+  }
+
   const RESTO = () => [...document.body.children].filter(x => x !== el && !/^(SCRIPT|STYLE)$/.test(x.tagName));
   function cerrar() {
     corrida++; try { sessionStorage.setItem('mtf-hola', '1'); } catch (e) {}
@@ -132,7 +140,7 @@
     /* op: { hoja: null | {txt, vista, avance: [hechos, total], alertas}, purp, ac, seguir(), empezar({ptype,purpose,aircraft}), preguntar } */
     open(op) {
       if (el) return; o = op; res = null; Object.assign(R, { ptype: '', purpose: '', aircraft: '' }); paso = op.preguntar ? 'tipo' : 'inicio';
-      el = document.createElement('div'); el.className = 'hola'; el.id = 'hola'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Bienvenida');
+      el = document.createElement('div'); el.className = 'hola'; el.id = 'hola'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Bienvenida'); el.style.setProperty('--fondo', `url(${fondo()})`);
       el.innerHTML = `<div class="h-esc"><div class="h-top">${ESCUDO}<span>MTF UH-60L Check Sheet</span></div><h1>${MSG}</h1>
         <div class="h-3d"><img src="bienvenida/blackhawk.png" alt=""><canvas hidden role="img" aria-label="Black Hawk del Ejército en 3D, girando sobre su eje; arrastre para girarlo"></canvas></div></div><div class="h-pan" aria-live="polite"></div>`;
       document.body.appendChild(el); document.body.classList.add('con-hola'); RESTO().forEach(x => { x.inert = true; });
