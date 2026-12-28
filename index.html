@@ -21,7 +21,7 @@
   color-scheme:dark;
   --bg:#0B0D0E; --card:#15191B; --soft:#1C2224; --line:#2B3336; --line2:#4A575B;
   --ink:#E9EDED; --tit:#FFFFFF; --mute:#A9B4B7;
-  --acc:#7CCBFF; --accink:#06131B; --accbg:#10222E;
+  --acc:#DDDCBE; --accink:#16291F; --accbg:#1B3228;
   --ok:#3FD36B; --rojo:#C92A2E; --rojoink:#FF9B96; --redbg:#331315;
   --amb:#F2C200; --ambbg:#2E2708;
   --adv:#C92A2E; --advbg:#331315; --prec:#F2C200; --precbg:#2E2708; --precink:#F5D65C; --nota:#3B82C4; --notabg:#10222E; --notaink:#9CCBF5;
@@ -57,7 +57,7 @@ input:disabled{opacity:.45;background:var(--soft)}
 @keyframes escudo{to{transform:rotateY(360deg)}}
 .top h1{margin:0;font-size:20px;line-height:1.15;flex:1 1 0;color:var(--tit)}
 .top h1 small{display:block;font:400 13px/1.35 var(--f);color:var(--mute);margin-top:3px}
-.btn{min-height:46px;padding:9px 16px;border-radius:27px;border:0;background:linear-gradient(180deg,#B5E2FF 0%,#84CEFF 46%,#6BBFF5 54%,#8AD1FF 100%);color:var(--accink);font:700 15px var(--f);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.6,1),filter .15s}
+.btn{min-height:46px;padding:9px 16px;border-radius:27px;border:0;background:linear-gradient(180deg,#F4F3E0 0%,#E0DFC3 46%,#CFCEAC 54%,#E2E1C6 100%);color:var(--accink);font:700 15px var(--f);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.6,1),filter .15s}
 /* botones de cristal: cuerpo translúcido, brillo arriba y un filo de luz que recorre el borde */
 .btn,.h-ops button{position:relative;box-shadow:inset 0 1px 1px #FFFFFF73,inset 0 -6px 12px -6px #FFFFFF59,0 8px 22px -8px #000000B3}
 .btn::before,.h-ops button::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(145deg,#FFFFFFE6,#FFFFFF33 28%,#FFFFFF14 55%,#FFFFFF8C);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
@@ -211,7 +211,7 @@ body.con-hola{overflow:hidden}
 .hola{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
 .hola[hidden]{display:none}
 .h-esc{position:relative;flex:none;padding:calc(20px + env(safe-area-inset-top)) 20px 0;overflow:hidden}
-.hola::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0B0D0ED9 0%,#0B0D0E80 24%,#0B0D0E2E 46%,#0B0D0E73 68%,#0B0D0EA6 100%),url(bienvenida/fondo-montana.jpg) center/cover}
+.hola::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0B0D0ED9 0%,#0B0D0E80 24%,#0B0D0E2E 46%,#0B0D0E73 68%,#0B0D0EA6 100%),url(bienvenida/fondo-rio.jpg) center/cover}
 .h-esc>*{position:relative}
 .h-top,.h-esc h1,.h-pan{width:100%;max-width:620px;margin-inline:auto}
 .h-top{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--ink)}
@@ -236,7 +236,7 @@ body.con-hola{overflow:hidden}
 .h-ops{display:grid;gap:8px}
 .h-ops button{min-height:56px;padding:10px 20px;border:0;border-radius:20px;color:var(--tit);font-size:17px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.6,1)}
 .h-ops button small{display:block;font-size:14px;color:#D5DDDF}
-.h-ops button[aria-pressed=true]{background:linear-gradient(180deg,#7CCBFF73,#7CCBFF33)}
+.h-ops button[aria-pressed=true]{background:linear-gradient(180deg,#9CD7BB66,#637D5A66)}
 .h-n{color:#D5DDDF;font-size:15px}
 .h-ops.ac{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .h-ops.ac button{min-height:48px;padding:6px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}

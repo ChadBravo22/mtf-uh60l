@@ -108,7 +108,7 @@
     try {
       await carga3D(); if (!el || h3d) return;
       const cv = el.querySelector('canvas');
-      const m = h3d = BlackHawk3D.mount(cv, { base: 'bienvenida/', yaw: .62, pitch: .11, fit: 9, alto: 4.2, px: 3, y: .3, giro: 24, speed: paso === 'test' ? 16 : 6, exp: 1.25, key: 3, rim: '#7CCBFF', rimI: 2.6 });
+      const m = h3d = BlackHawk3D.mount(cv, { base: 'bienvenida/', yaw: .62, pitch: .11, fit: 9, alto: 4.2, px: 3, y: .3, giro: 24, speed: paso === 'test' ? 16 : 6, exp: 1.25, key: 3, rim: '#DDDCBE', rimI: 2.6 });
       await m.listo; if (!el || h3d !== m) return;
       cv.hidden = false; el.querySelector('.h-3d img').hidden = true; m.draw();
     } catch (e) { if (h3d) { h3d.stop(); h3d = null; } /* sin WebGL o sin el modelo queda la imagen fija */ }
