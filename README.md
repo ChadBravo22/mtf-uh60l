@@ -18,7 +18,7 @@ Funciona sin señal después de abrirla una vez. La lectura de fotos sí necesit
 | `core.js` · `data.js` | Ítems, límites, tablas (Fig. 2, 5, 9, 12) y cálculos |
 | `overlay.js` · `formato.pdf` | Llenado del PDF sobre el formato digital |
 | `config.js` | Dirección del servidor de fotos (`proxyUrl`) |
-| `bienvenida.js` · `bienvenida/` | Bienvenida con el Black Hawk en 3D, TEST de la app y preguntas para empezar la hoja |
+| `bienvenida.js` · `bienvenida/` | Bienvenida con el Black Hawk en 3D, continuar o nuevo vuelo, TEST para el administrador (mantener presionado el escudo 2 segundos) y preguntas para empezar la hoja |
 | `fuentes/` | Letra B612 (licencia OFL), guardada con la app para usarla sin señal |
 | `web-bridge.js` | Lectura de fotos y descarga del PDF fuera de claude.ai |
 | `sw.js` · `manifest.webmanifest` · `icons/` | Instalación en la pantalla de inicio y uso sin señal |

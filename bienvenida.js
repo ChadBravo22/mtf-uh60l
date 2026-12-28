@@ -61,24 +61,24 @@
   const R = {};
   const VISTA = {
     inicio: () => o.hoja
-      ? `<h2 tabindex="-1">Tiene una hoja sin terminar</h2><p>${esc(o.hoja.txt)}</p><p class="h-av"><span><b>${o.hoja.avance[0]}</b> de ${o.hoja.avance[1]} ítems marcados</span><span><b>${o.hoja.alertas}</b> ${o.hoja.alertas === 1 ? 'alerta' : 'alertas'}</span></p><div class="h-pie">${btn('seguir', 'Continuar en ' + o.hoja.vista)}<div class="h-dos">${btn('test', 'TEST', 1)}${btn('nueva', 'Otra prueba', 1)}</div></div>`
-      : `<p>Bienvenido, piloto. Presione TEST: el rotor toma vueltas y la app se revisa sola.</p>${lista()}<div class="h-pie">${btn('test', 'TEST')}${btn('saltar', 'Entrar sin TEST', 1)}</div>`,
+      ? `<h2 tabindex="-1">Tiene una hoja pendiente</h2><p>${esc(o.hoja.txt)}</p><p class="h-av"><span><b>${o.hoja.avance[0]}</b> de ${o.hoja.avance[1]} ítems marcados</span><span><b>${o.hoja.alertas}</b> ${o.hoja.alertas === 1 ? 'alerta' : 'alertas'}</span></p><div class="h-pie">${btn('seguir', 'Continuar hoja pendiente')}${btn('nueva', 'Nuevo vuelo', 1)}</div>`
+      : `<div class="h-pie">${btn('tipo', 'Nuevo vuelo')}</div>`,
     test: () => `<h2 tabindex="-1">Revisando la app</h2>${lista()}`,
     fin: () => {
       const no = res.some(r => r[0] === 'no'), av = res.some(r => r[0] === 'av');
       return `<h2 tabindex="-1">${no ? 'La app tiene una falla' : av ? 'Lista, sin lectura de fotos' : 'App lista'}</h2>${lista()}
         ${no ? '<p>Cierre la app, ábrala con internet y repita el TEST antes de usarla.</p>' : av ? '<p>Puede trabajar la hoja; los valores se digitan a mano hasta que vuelva la conexión.</p>' : ''}
-        <div class="h-pie">${o.hoja ? btn('seguir', 'Continuar en ' + o.hoja.vista) + btn('nueva', 'Otra prueba', 1) : btn('tipo', 'Continuar') + (no ? btn('test', 'Repetir TEST', 1) : '')}</div>`;
+        <div class="h-pie">${btn('inicio', 'Volver al inicio')}${btn('test', 'Repetir TEST', 1)}</div>`;
     },
     borrar: () => `<h2 tabindex="-1">¿Empezar otra prueba?</h2><p>Se borra de este dispositivo la hoja ${esc(o.hoja.txt)}. Genere antes el PDF si lo necesita.</p><div class="h-pie">${btn('seguir', 'Conservar la hoja y continuar')}${btn('tipo', 'Borrar y empezar', 1)}</div>`,
-    tipo: () => `<h2 tabindex="-1">¿Qué prueba hace hoy?</h2>${ops(TIPOS, R.ptype)}<div class="h-pie">${btn('saltar', 'Llenarlo en la hoja', 1)}</div>`,
+    tipo: () => `<h2 tabindex="-1">¿Qué prueba hace hoy?</h2>${ops(TIPOS, R.ptype)}${o.preguntar ? '' : `<div class="h-pie">${btn('inicio', 'Atrás', 1)}</div>`}`,
     prop: () => `<h2 tabindex="-1">¿Cuál es el propósito?</h2>${ops(o.purp[R.ptype], R.purpose)}<div class="h-pie">${btn('tipo', 'Atrás', 1)}</div>`,
     aero: () => `<h2 tabindex="-1">¿En qué aeronave?</h2>${ops(o.ac.concat('Otra'), R.aircraft, 'ac')}<div class="h-pie">${btn('prop', 'Atrás', 1)}</div>`
   };
   function pinta(quieto) {
     const preg = ['tipo', 'prop', 'aero'].includes(paso);
     el.classList.toggle('preg', preg);
-    el.querySelector('.h-pan').innerHTML = (preg ? `<span class="h-n">${['tipo', 'prop', 'aero'].indexOf(paso) + 1} de 3</span>` : `<div class="h-seg" aria-hidden="true">${'<i></i>'.repeat(20)}</div>`) + VISTA[paso]();
+    el.querySelector('.h-pan').innerHTML = (preg ? `<span class="h-n">${['tipo', 'prop', 'aero'].indexOf(paso) + 1} de 3</span>` : paso === 'inicio' && !o.hoja ? '' : `<div class="h-seg" aria-hidden="true">${'<i></i>'.repeat(20)}</div>`) + VISTA[paso]();
     marca();
     if (quieto) return;
     el.scrollTop = 0; const t = el.querySelector('.h-pan h2'); if (t) t.focus({ preventScroll: true });
@@ -96,9 +96,7 @@
     const k = a.dataset.a;
     if (k === 'test') test();
     else if (k === 'seguir') { cerrar(); o.seguir(); }
-    // Sin responder nada: si se había aceptado borrar, la hoja queda en blanco; si no, abre como estaba
-    else if (k === 'saltar') { cerrar(); if (o.hoja && paso === 'tipo') o.empezar({}); else o.seguir(); }
-    else { paso = k === 'nueva' ? 'borrar' : k; pinta(); }
+    else { if (k === 'inicio') { corrida++; res = null; if (h3d) h3d.speed(6); } paso = k === 'nueva' ? 'borrar' : k; pinta(); }
   }
 
   /* ---------- Black Hawk ---------- */
@@ -116,6 +114,13 @@
     } catch (e) { if (h3d) { h3d.stop(); h3d = null; } /* sin WebGL o sin el modelo queda la imagen fija */ }
   }
 
+  /* TEST solo para el administrador: mantener presionado el escudo 2 segundos. No es una clave; solo evita que se confunda en el uso diario */
+  function admin(e) {
+    let t; const no = () => { clearTimeout(t); e.classList.remove('pres'); };
+    e.addEventListener('pointerdown', () => { if (paso !== 'inicio' && paso !== 'fin') return; e.classList.add('pres'); t = setTimeout(() => { no(); test(); }, 2000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(x => e.addEventListener(x, no)); e.addEventListener('contextmenu', x => x.preventDefault());
+  }
+
   const RESTO = () => [...document.body.children].filter(x => x !== el && !/^(SCRIPT|STYLE)$/.test(x.tagName));
   function cerrar() {
     corrida++; try { sessionStorage.setItem('mtf-hola', '1'); } catch (e) {}
@@ -131,7 +136,7 @@
       el.innerHTML = `<div class="h-esc"><div class="h-top">${ESCUDO}<span>MTF UH-60L Check Sheet</span></div><h1>${MSG}</h1>
         <div class="h-3d"><img src="bienvenida/blackhawk.png" alt=""><canvas hidden role="img" aria-label="Black Hawk del Ejército en 3D, girando sobre su eje; arrastre para girarlo"></canvas></div></div><div class="h-pan" aria-live="polite"></div>`;
       document.body.appendChild(el); document.body.classList.add('con-hola'); RESTO().forEach(x => { x.inert = true; });
-      el.addEventListener('click', clic); pinta(true); monta();
+      el.addEventListener('click', clic); admin(el.querySelector('.esc3d')); pinta(true); monta();
     }
   };
 })();
