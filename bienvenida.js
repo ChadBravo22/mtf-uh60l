@@ -2,6 +2,9 @@
    No conoce la hoja: recibe los datos en open() y devuelve la decisión con seguir() o empezar(). */
 (function () {
   const MSG = 'Somos la minoría selecta, haciendo mantenimiento de calidad.';
+  // Escudo del BAMAV2 en 3D: frente, reverso y canto dorado en capas; gira con CSS (sin WebGL, funciona sin señal)
+  const ESCUDO = `<span class="esc3d" role="img" aria-label="Escudo del BAMAV2"><span class="e-giro">${[-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => `<img src="bienvenida/escudo-canto.webp" alt="" style="--i:${i}">`).join('')}<img class="e-cara" src="bienvenida/escudo-bamav2.webp" alt=""><img class="e-cara e-rev" src="bienvenida/escudo-bamav2.webp" alt=""></span></span>`;
+  document.querySelectorAll('.crestwrap').forEach(x => { x.innerHTML = ESCUDO; });
   const TIPOS = [['GMTF', 'General Maintenance Test Flight'], ['LMTF', 'Limited Maintenance Test Flight']];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -125,7 +128,7 @@
     open(op) {
       if (el) return; o = op; res = null; Object.assign(R, { ptype: '', purpose: '', aircraft: '' }); paso = op.preguntar ? 'tipo' : 'inicio';
       el = document.createElement('div'); el.className = 'hola'; el.id = 'hola'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Bienvenida');
-      el.innerHTML = `<div class="h-esc"><div class="h-top"><img src="escudo.png" alt="Escudo del Ejército Nacional"><span>MTF UH-60L Check Sheet</span></div><h1>${MSG}</h1>
+      el.innerHTML = `<div class="h-esc"><div class="h-top">${ESCUDO}<span>MTF UH-60L Check Sheet</span></div><h1>${MSG}</h1>
         <div class="h-3d"><img src="bienvenida/blackhawk.png" alt=""><canvas hidden role="img" aria-label="Black Hawk del Ejército en 3D, girando sobre su eje; arrastre para girarlo"></canvas></div></div><div class="h-pan" aria-live="polite"></div>`;
       document.body.appendChild(el); document.body.classList.add('con-hola'); RESTO().forEach(x => { x.inert = true; });
       el.addEventListener('click', clic); pinta(true); monta();
