@@ -204,6 +204,8 @@ details.raw{margin-top:6px;font-size:13px}details.raw pre{white-space:pre-wrap;w
 .dlg ul{padding-left:18px;font-size:15px}
 .dlg summary{min-height:36px;cursor:pointer;padding:6px 0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.btn svg.ico{width:18px;height:18px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shmsg{font-size:14px;color:var(--mute);margin:8px 0 0}
 iframe.pv{width:100%;height:60vh;border:1px solid var(--line);border-radius:6px;margin-top:10px;background:#fff}
 
 /* ---- bienvenida ---- */
@@ -804,7 +806,17 @@ async function makePDF() {
     const bytes = await MTF.buildOverlayPDF(S, evaluate(S), PDFLib, bg);
     const name = `MTF_${S.h.aircraft || 'UH60L'}_${S.h.date || today()}.pdf`.replace(/[^\w.\-]/g, '_');
     const blob = new Blob([bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
-    out.innerHTML = `<p>PDF listo: <b>${esc(name)}</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" id="dl" type="button">Descargar PDF</button></div><iframe class="pv" title="Vista previa del PDF" src="${url}"></iframe>`;
+    out.innerHTML = `<p>PDF listo: <b>${esc(name)}</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir PDF</button><button class="btn ghost" id="dl" type="button">Descargar PDF</button></div><p class="shmsg" id="shmsg">Compartir abre el menú del dispositivo para enviarlo por correo, WhatsApp u otra app.</p><iframe class="pv" title="Vista previa del PDF" src="${url}"></iframe>`;
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const shmsg = document.getElementById('shmsg');
+    document.getElementById('share').onclick = async () => {
+      const txt = `MTF ${S.h.aircraft || 'UH-60L'} · ${S.h.date || today()}`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: name, text: txt }); shmsg.textContent = 'Listo: elija la app en el menú que se abrió.'; return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      shmsg.textContent = 'Este navegador no deja compartir archivos desde aquí. Toque Descargar PDF y adjúntelo desde el correo o WhatsApp. En el iPad o el celular, con la app instalada desde Safari, el botón Compartir abre el menú directamente.';
+    };
     document.getElementById('dl').onclick = async () => {
       const d = await claude.use('downloads');
       if (!d) { out.insertAdjacentHTML('beforeend', '<p>La descarga no está disponible en esta vista; revise la configuración de la app.</p>'); return; }
