@@ -368,6 +368,8 @@ function itemHTML(it) {
     vals = `<div class="vals scroll"><table class="t"><thead><tr><th>Parámetro</th><th>ENG1</th><th>ENG2</th></tr></thead><tbody>${it.grid.map(g =>
       `<tr><td>${esc(g[1])} <small>(${esc(g[2])})</small></td>${(['xt', 'xp'].includes(g[0]) ? ['1'] : ['1', '2']).map(e => { const k = 'tx_' + g[0] + e; return `<td ${['xt', 'xp'].includes(g[0]) ? 'colspan="2"' : ''} class="${S.ill[k] ? 'ill' : ''}"><input inputmode="decimal" data-k="${k}" value="${esc(S.v[k] ?? '')}" aria-label="${esc(g[1] + ' ENG' + e)}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   } else if (it.f.length) vals = `<div class="vals">${it.f.map(f => fieldInput(f, it)).join('')}</div>`;
+  // El ítem HIT Baseline de Taxi se llena en la pág. 2: el botón abre esa tabla
+  if (it.id === 't5') vals = `<div class="vals"><button class="btn ghost" type="button" data-hit="p2">Abrir la tabla HIT Baseline (pág. 2)</button></div>`;
   return `<div class="it s${it.sub || 0}${it.hdr ? ' hd' : ''}" id="it-${esc(it.id)}">
     <div class="lb"><span class="n">${esc(it.n)}</span>${esc(it.t)}${it.h ? `<small>${esc(it.h)}</small>` : ''}</div>${seg(it.id, m)}
     ${vals}${extras(it.f.map(f => f.k).concat(it.grid ? it.grid.flatMap(g => ['tx_' + g[0] + '1', 'tx_' + g[0] + '2']) : []))}
@@ -427,10 +429,11 @@ function p2View() {
     ${tbPasteHTML()}
     <div class="scroll"><table class="t"><thead><tr><th>Regime</th><th>A+B ips</th><th>A−B ips</th><th>Trk Sprd mm</th></tr></thead><tbody>${TB_REG.map((r, i) => `<tr><td>${esc(r)}</td><td>${inp('tb_ab' + i)}</td><td>${inp('tb_amb' + i)}</td><td>${inp('tb_trk' + i)}</td></tr>`).join('')}</tbody></table></div>${w(TB_REG.flatMap((r, i) => ['tb_ab' + i, 'tb_amb' + i]))}</section>
   <section class="card"><h2>Vibration Data</h2><div class="grid">${VIB.map(([k, t]) => `<label class="f"><b>${esc(t)}</b>${inp(k, 'ips')}</label>`).join('')}</div>${w(VIB.map(x => x[0]))}</section>
-  <section class="card"><h2>IVHMS HIT Baseline</h2><p class="lead">60 % TRQ en el motor chequeado. Table TGT se interpola de la Fig. 5.</p><div class="grid">${['1', '2'].map(e => `<div><h3 class="cond">Motor #${e}</h3>
+  <section class="card" id="hitcard"><h2>IVHMS HIT Baseline</h2><p class="lead">60 % TRQ en el motor chequeado (62 % para Desert Baseline). Table TGT se interpola de la Fig. 5.</p><div class="grid">${['1', '2'].map(e => `<div><h3 class="cond">Motor #${e}</h3>
     <label class="f"><b>SN GE-E-</b>${inp('hit_sn' + e, '', 'text')}</label><label class="f"><b>PA (ft)</b>${inp('hit_pa' + e)}</label><label class="f"><b>OAT (°C)</b>${inp('hit_oat' + e)}</label><label class="f"><b>IAS (kt)</b>${inp('hit_ias' + e)}</label>
     ${[1, 2, 3].map(i => `<label class="f"><b>${['1st', '2nd', '3rd'][i - 1]} Read (°C)</b>${inp(`hit_r${i}_${e}`)}</label>`).join('')}
-    <div class="calc">Table <b>${c['hit_tab' + e] ?? '—'}</b> °C · Margin <b>${c['hit_m' + e] ?? '—'}</b> °C<br>Acceptance: +20 → <b>${c['hit_p' + e] ?? '—'}</b> · −20 → <b>${c['hit_n' + e] ?? '—'}</b><span class="det">${esc(c['hit_tabDet' + e] || '')}</span></div></div>`).join('')}</div></section>
+    <div class="calc">Table <b>${c['hit_tab' + e] ?? '—'}</b> °C · Margin <b>${c['hit_m' + e] ?? '—'}</b> °C<br>Acceptance: +20 → <b>${c['hit_p' + e] ?? '—'}</b> · −20 → <b>${c['hit_n' + e] ?? '—'}</b>${['hit_tabDet', 'hit_mDet', 'hit_msg'].map(k => c[k + e] ? `<span class="det">${esc(c[k + e])}</span>` : '').join('')}</div></div>`).join('')}</div>
+    <div class="acts" style="justify-content:flex-start"><button class="btn ghost" type="button" data-hit="taxi">‹ Volver a Taxi, ítem 5</button></div></section>
   <section class="card"><h2>Maximum Power Data</h2><p class="lead">Se hallan TTV, STR, ETF y ATF con PA y FAT del Maximum Power Check de cada motor (Cruise 3). Puede digitarlos aquí; es el mismo dato de Cruise 3.</p>
     <div class="grid" style="margin-top:14px">${['1', '2'].map(e => `<div><h3>Motor #${e}</h3>
     <label class="f"><b>PA (ft) — Cruise 3a</b>${inp('c3pa' + n2(e), '', 'numeric')}</label><label class="f"><b>FAT (°C) — Cruise 3b</b>${inp('c3fat' + n2(e), '', 'decimal')}</label>
@@ -542,6 +545,7 @@ document.addEventListener('click', e => {
   const mb = e.target.closest('[data-mark]');
   if (mb) { const id = mb.dataset.mark; S.m[id] = mb.dataset.v; if (mb.dataset.v === '-') { const it = ITEMS[id]; if (it) itemKeys(it).forEach(k => { delete S.v[k]; delete S.ill[k]; delete S.conf[k]; delete S.src[k]; delete S.bar[k]; }); } softRender(); if (mb.dataset.v === 'x') { const t = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (t) t.focus(); } return; }
   const gb = e.target.closest('[data-go]'); if (gb) { const w = E.warn[+gb.dataset.go]; if (w) goTo(w); return; }
+  const hb = e.target.closest('[data-hit]'); if (hb) { openView(hb.dataset.hit); const t = document.getElementById(hb.dataset.hit === 'p2' ? 'hitcard' : 'it-t5'); if (t) { const nav = document.querySelector('.navbar'); window.scrollTo(0, Math.max(0, t.getBoundingClientRect().top + scrollY - nav.offsetHeight - 12)); } return; }
   const jb = e.target.closest('[data-jump]'); if (jb) { e.preventDefault(); const t = document.getElementById(jb.dataset.jump); if (t) t.scrollIntoView({ block: 'start' }); return; }
   const cb = e.target.closest('[data-conf]'); if (cb) { S.v[cb.dataset.conf] = cb.dataset.val; delete S.ill[cb.dataset.conf]; if (S.conf[cb.dataset.conf].seg) delete S.conf[cb.dataset.conf]; softRender(); return; }
   const bo = e.target.closest('[data-barok]'); if (bo) { itemKeys(ITEMS[bo.dataset.barok]).forEach(k => { delete S.bar[k]; }); softRender(); return; }

@@ -435,12 +435,19 @@ function evaluate(S) {
     W('c1onr', 'nota', { t: 'No se pudo comparar la RPM de autorrotación', val: `observado ${fmt(onr, 1)} %`, act: 'Falta: ' + falta.join(', ') + '. Sin GW y DA no hay Target NR.', ref: [`Hoja MTF: ${itemLoc(ITEMS.c1a4)}`, 'TM 1-1520-237-MTF, Fig. 2 (Autorotation RPM Correction)'] });
   // HIT
   ['1', '2'].forEach(e => {
-    const tb = C.tableTGT(v['hit_oat' + e], v['hit_pa' + e]);
+    const oat = num(v['hit_oat' + e]), pa = num(v['hit_pa' + e]), T = D.tgt, fats = Object.keys(T.rows).map(Number);
+    // Fuera de la Fig. 5 no se calcula: la tabla no da valor y usar el del borde daría un Margin falso
+    const fuera = [oat !== null && (oat < Math.min(...fats) || oat > Math.max(...fats)) ? `OAT ${fmt(oat, oat % 1 ? 1 : 0)} °C (tabla: ${Math.min(...fats)} a ${Math.max(...fats)} °C)` : '',
+      pa !== null && (pa < T.pa[0] || pa > T.pa[T.pa.length - 1]) ? `PA ${fmt(pa)} ft (tabla: ${fmt(T.pa[0])} a ${fmt(T.pa[T.pa.length - 1])} ft)` : ''].filter(Boolean);
+    const tb = fuera.length ? null : C.tableTGT(oat, pa);
     const r = [1, 2, 3].map(i => num(v[`hit_r${i}_${e}`])).filter(x => x !== null);
     out.calc['hit_tab' + e] = tb ? tb.v : null; out.calc['hit_tabDet' + e] = tb ? tb.det : '';
+    const falta = [pa === null ? 'PA' : '', oat === null ? 'OAT' : '', ...[1, 2, 3].map(i => num(v[`hit_r${i}_${e}`]) === null ? ['1st', '2nd', '3rd'][i - 1] + ' Read' : '')].filter(Boolean);
+    out.calc['hit_msg' + e] = fuera.length ? 'Fuera de la Fig. 5, no se calcula: ' + fuera.join(' · ') : falta.length ? 'Para el Margin falta: ' + falta.join(', ') : '';
     if (tb && r.length === 3) {
       const avg = r.reduce((a, b) => a + b, 0) / 3, m = Math.round(avg - tb.v);
       out.calc['hit_avg' + e] = Math.round(avg * 10) / 10; out.calc['hit_m' + e] = m; out.calc['hit_p' + e] = m + 20; out.calc['hit_n' + e] = m - 20;
+      out.calc['hit_mDet' + e] = `Margin = promedio ${fmt(avg, 1)} − Table ${tb.v} = ${m}`;
     }
   });
   // Maximum power
