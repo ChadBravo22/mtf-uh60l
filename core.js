@@ -49,6 +49,13 @@ function table2d(tab, fat, paCol, paLabel) {
   return { y, det };
 }
 
+/* Qué dato queda fuera de la tabla. Fuera de ella no se calcula: usar el valor del borde daría un resultado falso. esc: pies por unidad de columna */
+function fueraTabla(tab, fat, pa, esc, lbl) {
+  const fats = Object.keys(tab.rows).map(Number), f0 = Math.min(...fats), f1 = Math.max(...fats), p0 = tab.pa[0] * esc, p1 = tab.pa[tab.pa.length - 1] * esc;
+  return [fat !== null && (fat < f0 || fat > f1) ? `${lbl} ${fmt(fat, fat % 1 ? 1 : 0)} °C (tabla: ${f0} a ${f1} °C)` : '',
+    pa !== null && (pa < p0 || pa > p1) ? `PA ${fmt(pa)} ft (tabla: ${fmt(p0)} a ${fmt(p1)} ft)` : ''].filter(Boolean);
+}
+
 /* ---------- cálculos ---------- */
 const C = {
   isa: pa => 15 - 1.98 * pa / 1000,
@@ -435,10 +442,7 @@ function evaluate(S) {
     W('c1onr', 'nota', { t: 'No se pudo comparar la RPM de autorrotación', val: `observado ${fmt(onr, 1)} %`, act: 'Falta: ' + falta.join(', ') + '. Sin GW y DA no hay Target NR.', ref: [`Hoja MTF: ${itemLoc(ITEMS.c1a4)}`, 'TM 1-1520-237-MTF, Fig. 2 (Autorotation RPM Correction)'] });
   // HIT
   ['1', '2'].forEach(e => {
-    const oat = num(v['hit_oat' + e]), pa = num(v['hit_pa' + e]), T = D.tgt, fats = Object.keys(T.rows).map(Number);
-    // Fuera de la Fig. 5 no se calcula: la tabla no da valor y usar el del borde daría un Margin falso
-    const fuera = [oat !== null && (oat < Math.min(...fats) || oat > Math.max(...fats)) ? `OAT ${fmt(oat, oat % 1 ? 1 : 0)} °C (tabla: ${Math.min(...fats)} a ${Math.max(...fats)} °C)` : '',
-      pa !== null && (pa < T.pa[0] || pa > T.pa[T.pa.length - 1]) ? `PA ${fmt(pa)} ft (tabla: ${fmt(T.pa[0])} a ${fmt(T.pa[T.pa.length - 1])} ft)` : ''].filter(Boolean);
+    const oat = num(v['hit_oat' + e]), pa = num(v['hit_pa' + e]), fuera = fueraTabla(D.tgt, oat, pa, 1, 'OAT');
     const tb = fuera.length ? null : C.tableTGT(oat, pa);
     const r = [1, 2, 3].map(i => num(v[`hit_r${i}_${e}`])).filter(x => x !== null);
     out.calc['hit_tab' + e] = tb ? tb.v : null; out.calc['hit_tabDet' + e] = tb ? tb.det : '';
@@ -454,7 +458,10 @@ function evaluate(S) {
   const etfs = [];
   ['1', '2'].forEach(e => {
     const n2 = e === '1' ? '' : '2', pa = num(v['c3pa' + n2]), fat = num(v['c3fat' + n2]);
-    const tt = C.ttv(fat, pa); out.calc['ttv' + e] = tt ? tt.v : null; out.calc['ttvDet' + e] = tt ? tt.det : '';
+    const fuera = fueraTabla(D.ttv, fat, pa, 1000, 'FAT'), tt = fuera.length ? null : C.ttv(fat, pa);
+    out.calc['ttvMsg' + e] = fuera.length ? 'Fuera de la Fig. 12, no se calcula: ' + fuera.join(' · ') : '';
+    if (fuera.length) W('mp_etf' + e, 'nota', { t: `Motor #${e}: sin TTV, dato fuera de la Fig. 12`, val: fuera.join(' · '), act: 'Verifique la PA y la FAT. Sin TTV no se hallan STR, ETF ni ATF.', ref: [`Hoja MTF pág. 2: Maximum Power Data · Motor #${e}`, 'TM 1-1520-237-MTF, Fig. 12 (TTV)'] });
+    out.calc['ttv' + e] = tt ? tt.v : null; out.calc['ttvDet' + e] = tt ? tt.det : '';
     const trq = num(v['mp_trq' + e]), tsf = num(v['mp_tsf' + e]);
     if (trq === null || tsf === null) return;
     let adj = trq * tsf, det = `${fmt(trq, 1)} × ${fmt(tsf, 3)}`;

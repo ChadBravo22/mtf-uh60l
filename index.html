@@ -437,7 +437,7 @@ function p2View() {
   <section class="card"><h2>Maximum Power Data</h2><p class="lead">Se hallan TTV, STR, ETF y ATF con PA y FAT del Maximum Power Check de cada motor (Cruise 3). Puede digitarlos aquí; es el mismo dato de Cruise 3.</p>
     <div class="grid" style="margin-top:14px">${['1', '2'].map(e => `<div><h3>Motor #${e}</h3>
     <label class="f"><b>PA (ft) — Cruise 3a</b>${inp('c3pa' + n2(e), '', 'numeric')}</label><label class="f"><b>FAT (°C) — Cruise 3b</b>${inp('c3fat' + n2(e), '', 'decimal')}</label>
-    <div class="calc"><span class="det" style="margin:0">TTV · Fig. 12</span><b>${c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : '—'}</b><span class="det">${c['ttv' + e] ? esc(c['ttvDet' + e]) : 'Falta PA y/o FAT de este motor: sin TTV no se puede hallar STR ni ETF.'}</span></div>
+    <div class="calc"><span class="det" style="margin:0">TTV · Fig. 12</span><b>${c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : '—'}</b><span class="det">${c['ttv' + e] ? esc(c['ttvDet' + e]) : esc(c['ttvMsg' + e]) || 'Falta PA y/o FAT de este motor: sin TTV no se puede hallar STR ni ETF.'}</span></div>
     <label class="f"><b>SN GE-E-</b>${inp('mp_sn' + e, '', 'text')}</label><label class="f"><b>Hours</b>${inp('mp_hr' + e)}</label>
     <label class="f"><b>TRQobs (%)</b>${inp('mp_trq' + e)}</label><label class="f"><b>TSF</b>${inp('mp_tsf' + e, '1.000')}</label>
     ${num(v['c3fat' + n2(e)]) !== null && num(v['c3fat' + n2(e)]) <= -14 ? `<label class="f"><b>TGTref Fig. 7 (°C)</b>${inp('mp_tgtref' + e)}</label><label class="f"><b>TGT indicada (°C)</b>${inp('mp_tgt' + e)}</label>` : ''}
@@ -451,7 +451,7 @@ function p2View() {
     const drop = etf !== undefined && last !== null ? ` · Variación vs. último ${fmt(last, 2)}: ${fmt(last - etf, 2)} ${last - etf > 0.05 ? '(> 0,05 → Troubleshooting WP 0075)' : '(≤ 0,05, aceptable)'}` : '';
     return `<ol class="steps ${E.fieldWarn['mp_etf' + e] ? 'warn' : ''}" id="mp-etf${e}">
       ${st('TRQadj = TRQobs × TSF', adj !== undefined ? esc(fmt(adj, 1)) + ' %' : null, adj !== undefined ? esc(c['mp_adjDet' + e]) : 'Digite TRQobs y TSF.')}
-      ${st('TTV (Fig. 12, con PA y FAT)', c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : null, c['ttv' + e] ? 'Interpolado arriba' : 'Falta PA y/o FAT.')}
+      ${st('TTV (Fig. 12, con PA y FAT)', c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : null, c['ttv' + e] ? 'Interpolado arriba' : esc(c['ttvMsg' + e]) || 'Falta PA y/o FAT.')}
       ${st('STR = TRQadj ÷ TTV', str !== undefined ? esc(fmt(str, 3)) : null, str !== undefined ? esc(c['mp_strDet' + e]) : 'Requiere TRQadj y TTV.')}
       ${st('ETF = 1 − (1 − STR) ÷ k(FAT)', etf !== undefined ? esc(fmt(etf, 2)) : null, etf !== undefined ? esc(c['mp_etfDet' + e]) + ' · ' + ok + esc(drop) : 'Requiere STR y FAT.')}
     </ol>`;
