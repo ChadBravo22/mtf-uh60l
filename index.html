@@ -924,7 +924,7 @@ async function makePDF() {
       const g = await MTFVuelos.guardar(S, evaluate(S), bytes, name); save();   // save(): la hoja recuerda cuál vuelo es
       rec.innerHTML = `${g.nuevo ? 'Vuelo guardado' : 'Vuelo actualizado'} en Mis vuelos de prueba.${g.sinResp >= 5 ? ` Tiene ${g.sinResp} vuelos sin respaldo.` : ''} <button class="h-mis" type="button">Ver mis vuelos</button>`;
       rec.querySelector('button').onclick = MTFVuelos.abrir;
-    } catch (e) { rec.innerHTML = '<b>El vuelo no quedó en Mis vuelos de prueba</b>: este navegador no dejó guardarlo. Descargue o comparta el PDF.'; }
+    } catch (e) { rec.innerHTML = `<b>El vuelo no quedó en Mis vuelos de prueba</b>: ${e && e.name === 'QuotaExceededError' ? 'este equipo no tiene espacio. Descargue o comparta el PDF, libere espacio y genérelo otra vez' : 'este navegador no dejó guardarlo. Descargue o comparta el PDF'}.`; }
   } catch (e) { out.textContent = 'Error generando el PDF: ' + (e.message || e); }
 }
 /* ---------- bienvenida ---------- */

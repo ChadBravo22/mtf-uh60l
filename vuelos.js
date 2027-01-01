@@ -96,7 +96,11 @@
     for (const [r, pdf] of lista) {
       const a = await lee(r.id);
       if (a && a.cambio >= r.cambio) { igual++; continue; }
-      await escribe(r, pdf); a ? act++ : nuevos++;
+      try { await escribe(r, pdf); } catch (e) {
+        const van = nuevos + act + igual; RS = await todos();
+        throw new Error(`${e && e.name === 'QuotaExceededError' ? 'Este equipo no tiene espacio para todo el respaldo.' : 'No se pudo guardar todo el respaldo.'} Quedaron ${van} de ${pl(lista.length, 'vuelo', 'vuelos')}. Libere espacio y traiga el mismo archivo otra vez: sigue donde quedó.`);
+      }
+      a ? act++ : nuevos++;
     }
     return { nuevos, act, igual };
   }
