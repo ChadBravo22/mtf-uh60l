@@ -56,6 +56,9 @@ function fueraTabla(tab, fat, pa, esc, lbl) {
     pa !== null && (pa < p0 || pa > p1) ? `PA ${fmt(pa)} ft (tabla: ${fmt(p0)} a ${fmt(p1)} ft)` : ''].filter(Boolean);
 }
 
+/* Caída del ETF a dos decimales: 0,90 − 0,85 da 0,05000000000000004 en coma flotante y superaría el límite de 0,05 sin serlo */
+const caidaETF = (last, etf) => Math.round((last - etf) * 100) / 100;
+
 /* ---------- cálculos ---------- */
 const C = {
   isa: pa => 15 - 1.98 * pa / 1000,
@@ -463,6 +466,9 @@ function evaluate(S) {
     if (fuera.length) W('mp_etf' + e, 'nota', { t: `Motor #${e}: sin TTV, dato fuera de la Fig. 12`, val: fuera.join(' · '), act: 'Verifique la PA y la FAT. Sin TTV no se hallan STR, ETF ni ATF.', ref: [`Hoja MTF pág. 2: Maximum Power Data · Motor #${e}`, 'TM 1-1520-237-MTF, Fig. 12 (TTV)'] });
     out.calc['ttv' + e] = tt ? tt.v : null; out.calc['ttvDet' + e] = tt ? tt.det : '';
     const trq = num(v['mp_trq' + e]), tsf = num(v['mp_tsf' + e]);
+    // Con parte de los datos digitados, decir cuáles faltan: si no, STR, ETF y ATF quedan en blanco en el PDF sin explicación
+    const falta = [[pa, 'PA'], [fat, 'FAT'], [trq, 'TRQobs'], [tsf, 'TSF']].filter(x => x[0] === null).map(x => x[1]);
+    if (falta.length && falta.length < 4) W('mp_etf' + e, 'nota', { t: `Motor #${e}: faltan datos para STR, ETF y ATF`, val: 'Falta: ' + falta.join(', '), act: 'Digítelos en Maximum Power Data. Sin ellos STR, ETF y ATF salen en blanco en el PDF.', ref: [`Hoja MTF pág. 2: Maximum Power Data · Motor #${e}`] });
     if (trq === null || tsf === null) return;
     let adj = trq * tsf, det = `${fmt(trq, 1)} × ${fmt(tsf, 3)}`;
     if (fat !== null && fat <= -14) {
@@ -477,7 +483,7 @@ function evaluate(S) {
     const mpRef = [`Hoja MTF pág. 2: Maximum Power Data · Motor #${e}`, REF.wp132, 'TM 1-1520-237-MTF, Fig. 9 (ETF) y Fig. 12 (TTV)'];
     if (et.v < 0.85) W('mp_etf' + e, 'prec', { t: `Motor #${e}: ETF bajo el mínimo`, val: fmt(et.v, 2), lim: 'ETF mín. 0,85 (T701C/D)', act: `Hacer ${REF.wp75}.`, ref: mpRef });
     const last = num(v['mp_last' + e]);
-    if (last !== null && last - et.v > 0.05) W('mp_etf' + e, 'prec', { t: `Motor #${e}: ETF degradado desde el último registro`, val: `${fmt(et.v, 2)} (último ${fmt(last, 2)}, bajó ${fmt(last - et.v, 2)})`, lim: 'caída ≤ 0,05', act: `Hacer ${REF.wp75}.`, ref: mpRef });
+    if (last !== null && caidaETF(last, et.v) > 0.05) W('mp_etf' + e, 'prec', { t: `Motor #${e}: ETF degradado desde el último registro`, val: `${fmt(et.v, 2)} (último ${fmt(last, 2)}, bajó ${fmt(last - et.v, 2)})`, lim: 'caída ≤ 0,05', act: `Hacer ${REF.wp75}.`, ref: mpRef });
   });
   if (etfs.length === 2) { const atf = Math.round((etfs[0] + etfs[1]) / 2 * 100) / 100; out.calc.atf = atf; out.calc.atfDet = `(${fmt(etfs[0], 2)} + ${fmt(etfs[1], 2)}) / 2 = ${fmt(atf, 2)}`;
     if (atf < 0.9) W('mp_atf', 'prec', { t: 'ATF de la aeronave bajo el mínimo', val: fmt(atf, 2), lim: 'ATF mín. 0,90 (T701C/D)', act: `Revise ETF de cada motor; ${REF.wp75}.`, ref: ['Hoja MTF pág. 2: Maximum Power Data · ATF', REF.wp132] }); }
