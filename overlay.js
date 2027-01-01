@@ -57,7 +57,7 @@ async function buildOverlayPDF(S, E, PDFLib, bgBytes) {
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
   const doc = await PDFDocument.create();
   const f = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
-  const INK = rgb(0.05, 0.12, 0.45);
+  const INK = rgb(0, 0, 0);
   const clean = s => String(s ?? '').replace(/[≤]/g, '<=').replace(/[≥]/g, '>=').replace(/[−–—]/g, '-').replace(/[⇒→]/g, '>').replace(/[·]/g, '-').replace(/[^\n\x20-\x7E -ÿ]/g, '');
   const pages = {}, dims = { 1: [2294, 1857], 2: [2199, 1802] };
   STRAIGHT = !!(bgBytes && bgBytes.form);
@@ -155,7 +155,8 @@ async function buildOverlayPDF(S, E, PDFLib, bgBytes) {
   REM(1, ['se', 'ru', 'taxi', 'hover', 'bt', 'at', 'cl'], 'p1r', 1190, 1370, 1040, 1785);
   REM(2, ['cr', 'sd'], 'p2l', 170, 1320, 910, 1695);
   REM(2, ['eco'], 'p2r', 1150, 1200, 890, 1640);
-  T(2, [h.grade, (h.name || '').toUpperCase()].filter(Boolean).join(' '), 1292, 1671, 'l', 24, 750, true);
+  T(2, [h.grade, (h.name || '').toUpperCase()].filter(Boolean).join(' '), 1292, 1671, 'l', 24, 470, true);
+  T(2, 'IDP:', 1780, 1671, 'l', 24, 60, true);   // el PPM escribe el número a mano sobre la raya
   return await doc.save();
 }
 M.buildOverlayPDF = buildOverlayPDF;

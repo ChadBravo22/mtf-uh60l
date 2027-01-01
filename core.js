@@ -225,7 +225,7 @@ const SECTIONS = [
 const ITEMS = {}; SECTIONS.forEach(s => s.items.forEach(it => { it.sec = s.id; ITEMS[it.id] = it; }));
 const TB_REG = ['Gnd Bal', 'Gnd Trk', 'Hover', '80', '120', '145', '150+'];
 const VIB = [['v1', '#1 Engine High Speed Shaft (<0.5)', 0.5], ['v2', '#2 Engine High Speed Shaft (<0.5)', 0.5],
-  ['v3', 'Oil Cooler, Axial (<1.0)', 1.0], ['v4', 'Oil Cooler, Longitudinal (<1.0)', 1.0], ['v5', 'Tail Rotor (<0.15)', 0.15]];
+  ['v3', 'Oil Cooler, Axial (<1.0)', 1.0], ['v4', 'Oil Cooler, Longitudinal (<1.0)', 1.0], ['v5', 'Tail Rotor (≤0.20)', 0.2, true]];   // true: el límite mismo se acepta (Quick Reference, máx. 0,2 ips; pedido de los PPM, 01ENE2027)
 
 /* Momentos de foto: qué campos se leen y con qué fase de límites */
 const CTX = {
@@ -482,8 +482,8 @@ function evaluate(S) {
   if (etfs.length === 2) { const atf = Math.round((etfs[0] + etfs[1]) / 2 * 100) / 100; out.calc.atf = atf; out.calc.atfDet = `(${fmt(etfs[0], 2)} + ${fmt(etfs[1], 2)}) / 2 = ${fmt(atf, 2)}`;
     if (atf < 0.9) W('mp_atf', 'prec', { t: 'ATF de la aeronave bajo el mínimo', val: fmt(atf, 2), lim: 'ATF mín. 0,90 (T701C/D)', act: `Revise ETF de cada motor; ${REF.wp75}.`, ref: ['Hoja MTF pág. 2: Maximum Power Data · ATF', REF.wp132] }); }
   // Vibraciones y T&B
-  VIB.forEach(([k, t2, lim]) => { const x = num(v[k]); if (x !== null && x >= lim) W(k, 'prec', { t: `Vibración alta: ${t2.replace(/\s*\(.*\)/, '')}`, val: `${fmt(x, 2)} ips`, lim: `< ${fmt(lim, 2)} ips`,
-    act: k.startsWith('v1') || k.startsWith('v2') ? 'Balancear o revisar el eje (Quick Reference: > 2,0 ips reemplazar el eje).' : 'Balancear o revisar el componente.', ref: [REF.sheet2 + ': Vibration Data', REF.qr] }); });
+  VIB.forEach(([k, t2, lim, inc]) => { const x = num(v[k]); if (x !== null && (inc ? x > lim : x >= lim)) W(k, 'prec', { t: `Vibración alta: ${t2.replace(/\s*\(.*\)/, '')}`, val: `${fmt(x, inc && x < lim + 0.005 ? 3 : 2)} ips`, lim: `${inc ? '≤' : '<'} ${fmt(lim, 2)} ips`,
+    act: k.startsWith('v1') || k.startsWith('v2') ? 'Balancear o revisar el eje (Quick Reference: > 2,0 ips reemplazar el eje).' : 'Balancear o revisar el componente.', ref: inc ? [REF.qr] : [REF.sheet2 + ': Vibration Data', REF.qr] }); });
   TB_REG.forEach((r, i) => {
     const ab = num(v['tb_ab' + i]), amb = num(v['tb_amb' + i]);
     const tbRef = [`Hoja MTF pág. 2: Main Rotor Track and Balance · ${r}`, REF.qr];
@@ -656,7 +656,7 @@ async function buildPDF(S, E, PDFLib) {
   const rr = remarkRows('p2r', ['eco'], 2);
   R.push(...rr);
   const sig = [h.grade, (h.name || '').toUpperCase()].filter(Boolean).join(' ');
-  R.push({ c: [{ w: 0.2, t: 'Signature:', b: 1 }, { w: 0.8, t: sig, b: 1 }], h: 1.4 });
+  R.push({ c: [{ w: 0.2, t: 'Signature:', b: 1 }, { w: 0.45, t: sig, b: 1 }, { w: 0.35, t: 'IDP:', b: 1 }], h: 1.4 });
   column(p2, M + CW + GAP, R, H - M, M);
   [p1, p2].forEach((p, i) => txt(p, `${h.aircraft || ''}  ${h.date || ''}  -  Pág. ${i + 1}/2`, W - M - 120, 6, 6, fR));
   return await doc.save();
