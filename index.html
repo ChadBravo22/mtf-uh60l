@@ -13,7 +13,7 @@
 <title>MTF UH-60L Check Sheet</title>
 <meta name="description" content="Aplicación para diligenciar la hoja de chequeo de vuelo de prueba de mantenimiento (MTF) del helicóptero UH-60L desde el celular o el iPad. Se marca cada ítem, se suben fotos de los instrumentos para que Claude lea los valores, la app calcula autorrotación, HIT y ETF, avisa anomalías y genera el PDF. Estilo de cabina, fondo negro.">
 <style>
-/* ESTILO CABINA: fondo negro, letra B612 (diseñada para pantallas de cabina) y un solo color de acción, azul hielo.
+/* ESTILO CABINA: fondo negro, letra B612 (diseñada para pantallas de cabina) y un solo color de acción, arena (paleta EJC Camaleón). Sin azules.
    Rojo, amarillo y verde quedan reservados para su significado operacional: límite excedido, precaución y normal. */
 @font-face{font-family:B612;font-weight:400;font-display:swap;src:url(fuentes/b612-400.woff2) format("woff2")}
 @font-face{font-family:B612;font-weight:700;font-display:swap;src:url(fuentes/b612-700.woff2) format("woff2")}
@@ -24,7 +24,7 @@
   --acc:#DDDCBE; --accink:#16291F; --accbg:#1B3228;
   --ok:#3FD36B; --rojo:#C92A2E; --rojoink:#FF9B96; --redbg:#331315;
   --amb:#F2C200; --ambbg:#2E2708;
-  --adv:#C92A2E; --advbg:#331315; --prec:#F2C200; --precbg:#2E2708; --precink:#F5D65C; --nota:#3B82C4; --notabg:#10222E; --notaink:#9CCBF5;
+  --adv:#C92A2E; --advbg:#331315; --prec:#F2C200; --precbg:#2E2708; --precink:#F5D65C; --nota:#8C9A94; --notabg:#20272A; --notaink:#DDE3E0;
   --f:B612,"Helvetica Neue",Arial,sans-serif;
   --lado:max(4vw,12px);
 }
@@ -871,5 +871,11 @@ if (!MTFHola.vista()) hola();
 else if (ultima !== 'hdr' && VIEWS.some(x => x[0] === ultima)) openView(ultima);
 }
 </script>
-<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body>
+<script>if('serviceWorker' in navigator) {
+  // Al llegar una versión nueva la página se recarga sola si aún no se ha tocado nada; lo diligenciado queda guardado en el dispositivo.
+  let usada=!navigator.serviceWorker.controller;
+  for(const ev of ['pointerdown','keydown']) addEventListener(ev,()=>{usada=true},{once:true,capture:true});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!usada){usada=true;location.reload()}});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}</script></body>
 </html>

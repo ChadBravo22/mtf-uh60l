@@ -311,7 +311,7 @@ const MOMENTS = {
                                TM-10 par. 5-3: anotar en DA Form 2408-13-1; no vuela hasta la acción correctiva.
    PRECAUCIÓN (prec, amarillo) = fuera del criterio de aceptación del TM 1-1520-237-MTF / Quick Reference, o en rango
                                amarillo (precaución) del Cap. 5. Requiere ajuste, troubleshooting o anotación.
-   NOTA (nota, azul)         = información para el PPM: datos faltantes, no legibles, fotos que no coinciden, X sin nota,
+   NOTA (nota, gris)         = información para el PPM: datos faltantes, no legibles, fotos que no coinciden, X sin nota,
                                chequeo fuera de la condición de prueba. */
 const LVL = { adv: { rank: 0, t: 'ADVERTENCIA' }, prec: { rank: 1, t: 'PRECAUCIÓN' }, nota: { rank: 2, t: 'NOTA' } };
 const REF = {
