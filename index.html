@@ -13,7 +13,7 @@
 <title>MTF UH-60L Check Sheet</title>
 <meta name="description" content="Aplicación para diligenciar la hoja de chequeo de vuelo de prueba de mantenimiento (MTF) del helicóptero UH-60L desde el celular o el iPad. Se marca cada ítem, se suben fotos de los instrumentos para que Claude lea los valores, la app calcula autorrotación, HIT y ETF, avisa anomalías y genera el PDF. Estilo de cabina, fondo negro.">
 <style>
-/* ESTILO CABINA: fondo negro, letra B612 (diseñada para pantallas de cabina) y un solo color de acción, azul hielo.
+/* ESTILO CABINA: fondo negro, letra B612 (diseñada para pantallas de cabina) y un solo color de acción, arena (paleta EJC Camaleón). Sin azules.
    Rojo, amarillo y verde quedan reservados para su significado operacional: límite excedido, precaución y normal. */
 @font-face{font-family:B612;font-weight:400;font-display:swap;src:url(fuentes/b612-400.woff2) format("woff2")}
 @font-face{font-family:B612;font-weight:700;font-display:swap;src:url(fuentes/b612-700.woff2) format("woff2")}
@@ -24,7 +24,7 @@
   --acc:#DDDCBE; --accink:#16291F; --accbg:#1B3228;
   --ok:#3FD36B; --rojo:#C92A2E; --rojoink:#FF9B96; --redbg:#331315;
   --amb:#F2C200; --ambbg:#2E2708;
-  --adv:#C92A2E; --advbg:#331315; --prec:#F2C200; --precbg:#2E2708; --precink:#F5D65C; --nota:#3B82C4; --notabg:#10222E; --notaink:#9CCBF5;
+  --adv:#C92A2E; --advbg:#331315; --prec:#F2C200; --precbg:#2E2708; --precink:#F5D65C; --nota:#8C9A94; --notabg:#20272A; --notaink:#DDE3E0;
   --f:B612,"Helvetica Neue",Arial,sans-serif;
   --lado:max(4vw,12px);
 }
@@ -206,6 +206,10 @@ details.raw{margin-top:6px;font-size:13px}details.raw pre{white-space:pre-wrap;w
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
 .btn svg.ico{width:18px;height:18px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .shmsg{font-size:14px;color:var(--mute);margin:8px 0 0}
+/* vista previa: las dos hojas del PDF dibujadas una debajo de la otra; al tocar una se amplía */
+.hojas figure{margin:14px 0 0}.hojas figcaption{font-size:15px;margin-bottom:6px}
+.hojas button{display:block;width:100%;padding:0;border:1px solid var(--line2);border-radius:6px;background:#fff;overflow:auto;cursor:zoom-in;-webkit-overflow-scrolling:touch}
+.hojas canvas{display:block;width:100%;height:auto}.hojas button.zoom{cursor:zoom-out}.hojas button.zoom canvas{width:260%;max-width:none}
 iframe.pv{width:100%;height:60vh;border:1px solid var(--line);border-radius:6px;margin-top:10px;background:#fff}
 
 /* ---- bienvenida ---- */
@@ -803,6 +807,26 @@ document.getElementById('bPdf').addEventListener('click', () => {
   dlg.classList.add('open');
   const ok = document.getElementById('okPdf'); if (ok) ok.onclick = makePDF;
 });
+/* Safari en iPhone y iPad muestra solo la primera hoja de un PDF incrustado: por eso la app dibuja las hojas del mismo PDF que se descarga */
+const cargaJS = src => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); mal(new Error('no cargó ' + src)); }; document.head.append(s); });
+let visorPDF = null;
+const visor = () => visorPDF = visorPDF || cargaJS('vista/pdf.worker.min.js').then(() => cargaJS('vista/pdf.min.js')).then(() => window.pdfjsLib).catch(e => { visorPDF = null; throw e; });
+async function vistaPrevia(bytes, url) {
+  const caja = document.getElementById('hojas');
+  try {
+    const lib = await visor();
+    const doc = await lib.getDocument({ data: new Uint8Array(bytes), disableFontFace: true, isEvalSupported: false, useWorkerFetch: false, standardFontDataUrl: new URL('vista/', document.baseURI).href }).promise;
+    const figs = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pg = await doc.getPage(n), vp = pg.getViewport({ scale: 2.5 }), cv = document.createElement('canvas'), b = document.createElement('button'), f = document.createElement('figure'), c = document.createElement('figcaption');
+      cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      c.textContent = `Hoja ${n} de ${doc.numPages} (toque para ampliar)`; b.type = 'button'; b.setAttribute('aria-label', `Ampliar hoja ${n}`); b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => b.setAttribute('aria-pressed', String(b.classList.toggle('zoom')));
+      b.append(cv); f.append(c, b); figs.push(f);
+    }
+    caja.replaceChildren(...figs); doc.destroy();
+  } catch (e) { caja.innerHTML = `<p>No se pudo dibujar la vista previa de las dos hojas; el PDF para descargar o compartir sí está completo.</p><iframe class="pv" title="Vista previa del PDF" src="${url}"></iframe>`; }
+}
 async function makePDF() {
   const out = document.getElementById('pdfOut'); out.textContent = 'Generando PDF sobre el formato MTF…';
   try {
@@ -810,7 +834,8 @@ async function makePDF() {
     const bytes = await MTF.buildOverlayPDF(S, evaluate(S), PDFLib, bg);
     const name = `MTF_${S.h.aircraft || 'UH60L'}_${S.h.date || today()}.pdf`.replace(/[^\w.\-]/g, '_');
     const blob = new Blob([bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
-    out.innerHTML = `<p>PDF listo: <b>${esc(name)}</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir PDF</button><button class="btn ghost" id="dl" type="button">Descargar PDF</button></div><p class="shmsg" id="shmsg">Compartir abre el menú del dispositivo para enviarlo por correo, WhatsApp u otra app.</p><iframe class="pv" title="Vista previa del PDF" src="${url}"></iframe>`;
+    out.innerHTML = `<p>PDF listo: <b>${esc(name)}</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir PDF</button><button class="btn ghost" id="dl" type="button">Descargar PDF</button></div><p class="shmsg" id="shmsg">Compartir abre el menú del dispositivo para enviarlo por correo, WhatsApp u otra app.</p><div class="hojas" id="hojas" aria-live="polite">Preparando la vista previa…</div>`;
+    vistaPrevia(bytes, url);
     const file = new File([blob], name, { type: 'application/pdf' });
     const shmsg = document.getElementById('shmsg');
     document.getElementById('share').onclick = async () => {
@@ -846,5 +871,11 @@ if (!MTFHola.vista()) hola();
 else if (ultima !== 'hdr' && VIEWS.some(x => x[0] === ultima)) openView(ultima);
 }
 </script>
-<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body>
+<script>if('serviceWorker' in navigator) {
+  // Al llegar una versión nueva la página se recarga sola si aún no se ha tocado nada; lo diligenciado queda guardado en el dispositivo.
+  let usada=!navigator.serviceWorker.controller;
+  for(const ev of ['pointerdown','keydown']) addEventListener(ev,()=>{usada=true},{once:true,capture:true});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!usada){usada=true;location.reload()}});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}</script></body>
 </html>
