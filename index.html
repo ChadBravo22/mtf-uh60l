@@ -156,6 +156,27 @@ table.t input{min-width:76px}
 .tbprev td small{color:var(--mute)}
 .cam{font-size:13px}
 .pmsg{grid-column:1/-1;font-size:14px;padding:7px 12px;border-radius:6px;background:var(--accbg);border:1px solid var(--line2)}
+/* Bloque igual a la hoja impresa: mismas casillas, sobre negro y con los espacios para digitar en gris (pedido de Chad) */
+.hj{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 14px;background:#000;color:#fff;border:2px solid #8A9396;font:16px/1.3 Arial,Helvetica,sans-serif}
+.hj th,.hj td{border:1px solid #6B7578;padding:6px 8px;text-align:left;font-weight:400}
+.hj th{background:#3A4245;text-align:center;font-weight:700}
+.hj .sub td,.hj .cen{text-align:center}
+.hj sub{font-size:.7em}
+.hj b{font-size:18px}
+.hj input{min-height:44px;min-width:0;width:100%;padding:0 2px;border:0;border-bottom:1px solid #C9D0D2;border-radius:0;background:#4A5053;color:#fff;font:16px Arial,Helvetica,sans-serif;text-align:center}
+.hj .ren{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hj .ren input{flex:1}
+.hj .ecu{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:3px;align-items:center}
+.hj output{display:flex;align-items:center;justify-content:center;min-height:44px;border-bottom:1px solid #C9D0D2}
+.hj .fra{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.hj .fra output{flex:0 1 84px}
+.hj .qu{display:grid;text-align:center}.hj .qu i{font-style:normal}.hj .qu i+i{border-top:1px solid #C9D0D2}
+.hj .warn{background:#5A4700}.hj .warnR{background:#6B1A1D}.hj .warnB{background:#28404F}
+.hj input:focus-visible{outline:3px solid var(--acc);outline-offset:-1px}
+.mpcard>.wmsg{margin:0 0 10px}
+.grid.dos{grid-template-columns:1fr 1fr}.grid.dos .f{margin-bottom:10px}
+.mpdet{margin-top:6px}.mpdet summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.mpdet summary::before{content:"▸";margin-right:8px}.mpdet[open] summary::before{content:"▾"}
+@media (max-width:520px){.hj th,.hj td{padding:5px}.mpcard{padding:14px 6px}.hj td:has(.ecu){padding:5px 2px}.hj .ecu{gap:1px;grid-template-columns:1fr auto 1.1fr auto 1.1fr}.hj .ecu input{padding:0}.hj .fra{padding:0 3px}}
 details.raw{margin-top:6px;font-size:13px}details.raw pre{white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--bg);padding:8px;border-radius:6px;font-size:12px}
 .photo{border:1px solid var(--line2);border-radius:6px;padding:14px;margin:6px 0 16px;background:var(--soft)}
 .photo h3{margin:0 0 6px;font-size:17px}
@@ -423,6 +444,8 @@ function hdrView() {
     <label class="f"><b>CG</b>${seg('cg', S.m.cg)}</label>
   </div></section>`;
 }
+let MPDET = false;   // detalle del cálculo de Maximum Power: abierto o plegado entre repintados
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('mpdet')) MPDET = e.target.open; }, true);
 function p2View() {
   const v = S.v, c = E.calc, inp = (k, ph, mode) => `<input inputmode="${mode || 'decimal'}" data-k="${k}" value="${esc(v[k] ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} class="${wcls(k)}" aria-label="${esc(k)}">`;
   const eco = SECTIONS.find(s => s.id === 'eco');
@@ -439,24 +462,41 @@ function p2View() {
     ${[1, 2, 3].map(i => `<label class="f"><b>${['1st', '2nd', '3rd'][i - 1]} Read (°C)</b>${inp(`hit_r${i}_${e}`)}</label>`).join('')}
     <div class="calc">Table <b>${c['hit_tab' + e] ?? '—'}</b> °C · Margin <b>${c['hit_m' + e] ?? '—'}</b> °C<br>Acceptance: +20 → <b>${c['hit_p' + e] ?? '—'}</b> · −20 → <b>${c['hit_n' + e] ?? '—'}</b>${['hit_tabDet', 'hit_mDet', 'hit_msg'].map(k => c[k + e] ? `<span class="det">${esc(c[k + e])}</span>` : '').join('')}</div></div>`).join('')}</div>
     <div class="acts" style="justify-content:flex-start"><button class="btn ghost" type="button" data-hit="taxi">‹ Volver a Taxi, ítem 5</button></div></section>
-  <section class="card"><h2>Maximum Power Data</h2><p class="lead">Se hallan TTV, STR, ETF y ATF con PA y FAT del Maximum Power Check de cada motor (Cruise 3). Puede digitarlos aquí; es el mismo dato de Cruise 3.</p>
-    <div class="grid" style="margin-top:14px">${['1', '2'].map(e => `<div><h3>Motor #${e}</h3>
-    <label class="f"><b>PA (ft) — Cruise 3a</b>${inp('c3pa' + n2(e), '', 'numeric')}</label><label class="f"><b>FAT (°C) — Cruise 3b</b>${inp('c3fat' + n2(e), '', 'decimal')}</label>
-    <div class="calc"><span class="det" style="margin:0">TTV · Fig. 12</span><b>${c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : '—'}</b><span class="det">${c['ttv' + e] ? esc(c['ttvDet' + e]) : esc(c['ttvMsg' + e]) || 'Falta PA y/o FAT de este motor: sin TTV no se puede hallar STR ni ETF.'}</span></div>
-    <label class="f"><b>SN GE-E-</b>${inp('mp_sn' + e, '', 'text')}</label><label class="f"><b>Hours</b>${inp('mp_hr' + e)}</label>
-    <label class="f"><b>TRQobs (%)</b>${inp('mp_trq' + e)}</label><label class="f"><b>TSF</b>${inp('mp_tsf' + e, '1.000')}</label>
-    ${num(v['c3fat' + n2(e)]) !== null && num(v['c3fat' + n2(e)]) <= -14 ? `<label class="f"><b>TGTref Fig. 7 (°C)</b>${inp('mp_tgtref' + e)}</label><label class="f"><b>TGT indicada (°C)</b>${inp('mp_tgt' + e)}</label>` : ''}
-    <label class="f"><b>Último ETF registrado</b>${lastOpts('mp_last' + e)}</label>
-    ${mpSteps(e)}${w(['mp_etf' + e, 'mp_tgtref' + e])}</div>`).join('')}</div>
-    <ol class="steps atf" id="mp-atf"><li><span>ATF = promedio de los dos ETF</span><b>${c.atf === undefined ? '—' : esc(fmt(c.atf, 2))}</b><small>${c.atf === undefined ? 'Se calcula cuando ambos motores tienen ETF.' : esc(c.atfDet) + (c.atf >= 0.9 ? ' · cumple (≥ 0,90)' : ' · NO cumple (mín. 0,90)')}</small></li></ol>${w(['mp_atf'])}</section>`;
+  <section class="card mpcard"><h2>Maximum Power Data</h2><p class="lead">Mismo orden y casillas de la hoja. Los espacios en gris se digitan; lo demás se calcula.</p>
+    <table class="hj"><thead><tr><th colspan="3">CRUISE · 3. Maximum Power Check</th></tr><tr class="sub"><td></td><td>#1 Engine</td><td>#2 Engine</td></tr></thead><tbody>
+      <tr><td>a. PA</td>${['1', '2'].map(e => `<td><span class="ren">${hin('c3pa' + n2(e), `PA, motor ${e}, ft`, 0, 'numeric')}<span>ft</span></span></td>`).join('')}</tr>
+      <tr><td>b. FAT</td>${['1', '2'].map(e => `<td><span class="ren">${hin('c3fat' + n2(e), `FAT, motor ${e}, °C`, 0, 'text')}<span>°C</span></span></td>`).join('')}</tr></tbody></table>
+    <table class="hj mp"><thead><tr><th colspan="2">MAXIMUM POWER DATA</th></tr><tr class="sub"><td>#1 Engine</td><td>#2 Engine</td></tr></thead><tbody>
+      <tr>${par(e => `<label class="ren"><span>SN: GE-E-</span>${hin('mp_sn' + e, `SN GE-E-, motor ${e}`, 0, 'text')}</label>`)}</tr>
+      <tr>${par(e => `<label class="ren"><span>Hours:</span>${hin('mp_hr' + e, `Hours, motor ${e}`)}</label>`)}</tr>
+      <tr><td colspan="2" class="cen">TRQ<sub>obs</sub> x TSF = TRQ<sub>adj</sub></td></tr>
+      <tr>${par(e => `<div class="ecu">${hin('mp_trq' + e, `TRQ observado, motor ${e}, %`)}<span>x</span>${hin('mp_tsf' + e, `TSF, motor ${e}`, 3)}<span>=</span><output aria-label="TRQ adj, motor ${e}">${cv('mp_adj' + e, 1)}</output></div>
+        <div class="fra"><span class="qu"><i>TRQ<sub>adj</sub></i><i>TTV</i></span><output aria-label="TRQ adj entre TTV, motor ${e}">${cv('mp_str' + e, 3)}</output></div>`)}</tr>
+      <tr>${par(e => `STR: <b>${cv('mp_str' + e, 3)}</b>`)}</tr>
+      <tr>${['1', '2'].map(e => `<td id="mp-etf${e}" class="${wcls('mp_etf' + e)}">ETF: <b>${cv('mp_etf' + e, 2)}</b></td>`).join('')}</tr>
+      <tr><td colspan="2" id="mp-atf" class="${wcls('mp_atf')}">ATF: <b>${cv('atf', 2)}</b></td></tr></tbody></table>
+    ${w(['mp_etf1', 'mp_tgtref1', 'mp_etf2', 'mp_tgtref2', 'mp_atf'])}
+    <h3 class="cond">No van en la hoja</h3>
+    <div class="grid dos">${['1', '2'].map(e => `<div><label class="f"><b>Último ETF registrado, motor #${e}</b>${lastOpts('mp_last' + e)}</label>
+    ${num(v['c3fat' + n2(e)]) !== null && num(v['c3fat' + n2(e)]) <= -14 ? `<label class="f"><b>TGTref Fig. 7 (°C), motor #${e}</b>${inp('mp_tgtref' + e)}</label><label class="f"><b>TGT indicada (°C), motor #${e}</b>${inp('mp_tgt' + e)}</label>` : ''}</div>`).join('')}</div>
+    <details class="mpdet" ${MPDET ? 'open' : ''}><summary>Ver cómo se calculó</summary><div class="grid">${['1', '2'].map(e => `<div><h3>Motor #${e}</h3>${mpSteps(e)}</div>`).join('')}</div>
+    <ol class="steps atf"><li><span>ATF = promedio de los dos ETF</span><b>${c.atf === undefined ? '—' : esc(fmt(c.atf, 2))}</b><small>${c.atf === undefined ? 'Se calcula cuando ambos motores tienen ETF.' : esc(c.atfDet) + (c.atf >= 0.9 ? ' · cumple (≥ 0,90)' : ' · NO cumple (mín. 0,90)')}</small></li></ol></details></section>`;
+  function par(f) { return ['1', '2'].map(e => `<td>${f(e)}</td>`).join(''); }
+  function cv(k, d) { return c[k] === undefined || c[k] === null ? '' : esc(fmt(c[k], d)); }
+  // Casilla de la hoja: el número se muestra con coma y, si d, con esos decimales como mínimo, igual que en el PDF. S.v conserva lo digitado
+  function hin(k, lbl, d, mode) {
+    let x = String(v[k] ?? '');
+    if (!/^mp_sn/.test(k) && num(x) !== null && x !== '') x = (d && (x.split('.')[1] || '').length < d ? num(x).toFixed(d) : x).replace('.', ',');
+    return `<input inputmode="${mode || 'decimal'}" autocomplete="off" data-k="${k}" value="${esc(x)}" class="${wcls(k)}" aria-label="${esc(lbl)}">`;
+  }
   function mpSteps(e) {
     const adj = c['mp_adj' + e], str = c['mp_str' + e], etf = c['mp_etf' + e], last = num(v['mp_last' + e]);
     const st = (t, val, det, cls) => `<li class="${cls || ''}"><span>${t}</span><b>${val === undefined || val === null ? '—' : val}</b><small>${det}</small></li>`;
     const ok = etf === undefined ? '' : etf >= 0.85 ? 'cumple (≥ 0,85)' : 'NO cumple (mín. 0,85) → Troubleshooting WP 0075';
     const drop = etf !== undefined && last !== null ? ` · Variación vs. último ${fmt(last, 2)}: ${fmt(last - etf, 2)} ${Math.round((last - etf) * 100) / 100 > 0.05 ? '(> 0,05 → Troubleshooting WP 0075)' : '(≤ 0,05, aceptable)'}` : '';
-    return `<ol class="steps ${E.fieldWarn['mp_etf' + e] ? 'warn' : ''}" id="mp-etf${e}">
+    return `<ol class="steps ${E.fieldWarn['mp_etf' + e] ? 'warn' : ''}">
       ${st('TRQadj = TRQobs × TSF', adj !== undefined ? esc(fmt(adj, 1)) + ' %' : null, adj !== undefined ? esc(c['mp_adjDet' + e]) : 'Digite TRQobs y TSF.')}
-      ${st('TTV (Fig. 12, con PA y FAT)', c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : null, c['ttv' + e] ? 'Interpolado arriba' : esc(c['ttvMsg' + e]) || 'Falta PA y/o FAT.')}
+      ${st('TTV (Fig. 12, con PA y FAT)', c['ttv' + e] ? esc(fmt(c['ttv' + e], 1)) + ' %' : null, c['ttv' + e] ? esc(c['ttvDet' + e]) : esc(c['ttvMsg' + e]) || 'Falta PA y/o FAT.')}
       ${st('STR = TRQadj ÷ TTV', str !== undefined ? esc(fmt(str, 3)) : null, str !== undefined ? esc(c['mp_strDet' + e]) : 'Requiere TRQadj y TTV.')}
       ${st('ETF = 1 − (1 − STR) ÷ k(FAT)', etf !== undefined ? esc(fmt(etf, 2)) : null, etf !== undefined ? esc(c['mp_etfDet' + e]) + ' · ' + ok + esc(drop) : 'Requiere STR y FAT.')}
     </ol>`;
