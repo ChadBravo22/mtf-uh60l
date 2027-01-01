@@ -73,6 +73,8 @@ const C = {
     const v = 1 - (1 - str) / r.y;
     return { v: Math.round(v * 100) / 100, det: `Fig. 9: línea FAT ${ks[r.i][0]}→${ks[r.j][0]} °C, k = ${fmt(r.y, 3)} ⇒ ETF = 1 − (1 − ${fmt(str, 3)}) / ${fmt(r.y, 3)} = ${fmt(v, 3)}` };
   },
+  // Regla de Chad (01ENE2027): según el tercer decimal, de 6 a 9 sube y de 5 hacia abajo no sube (0,895 → 0,89). En milésimas enteras para no depender de la coma flotante
+  atf(e1, e2) { const mil = Math.round((Math.round(e1 * 100) + Math.round(e2 * 100)) * 5); return { mil, atf: (Math.floor(mil / 10) + (mil % 10 >= 6 ? 1 : 0)) / 100 }; },
   targetNR(gw, da) {
     gw = num(gw); da = num(da); if (gw === null || da === null) return null;
     const g = gw / 1000, L = D.auto, k = da / 1000;
@@ -485,7 +487,7 @@ function evaluate(S) {
     const last = num(v['mp_last' + e]);
     if (last !== null && caidaETF(last, et.v) > 0.05) W('mp_etf' + e, 'prec', { t: `Motor #${e}: ETF degradado desde el último registro`, val: `${fmt(et.v, 2)} (último ${fmt(last, 2)}, bajó ${fmt(last - et.v, 2)})`, lim: 'caída ≤ 0,05', act: `Hacer ${REF.wp75}.`, ref: mpRef });
   });
-  if (etfs.length === 2) { const atf = Math.round((etfs[0] + etfs[1]) / 2 * 100) / 100; out.calc.atf = atf; out.calc.atfDet = `(${fmt(etfs[0], 2)} + ${fmt(etfs[1], 2)}) / 2 = ${fmt(atf, 2)}`;
+  if (etfs.length === 2) { const { atf, mil } = C.atf(etfs[0], etfs[1]); out.calc.atf = atf; out.calc.atfDet = `(${fmt(etfs[0], 2)} + ${fmt(etfs[1], 2)}) / 2 = ${mil % 10 ? `${fmt(mil / 1000, 3)} ⇒ ` : ''}${fmt(atf, 2)}`;
     if (atf < 0.9) W('mp_atf', 'prec', { t: 'ATF de la aeronave bajo el mínimo', val: fmt(atf, 2), lim: 'ATF mín. 0,90 (T701C/D)', act: `Revise ETF de cada motor; ${REF.wp75}.`, ref: ['Hoja MTF pág. 2: Maximum Power Data · ATF', REF.wp132] }); }
   // Vibraciones y T&B
   VIB.forEach(([k, t2, lim, inc]) => { const x = num(v[k]); if (x !== null && (inc ? x > lim : x >= lim)) W(k, 'prec', { t: `Vibración alta: ${t2.replace(/\s*\(.*\)/, '')}`, val: `${fmt(x, inc && x < lim + 0.005 ? 3 : 2)} ips`, lim: `${inc ? '≤' : '<'} ${fmt(lim, 2)} ips`,
