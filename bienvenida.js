@@ -58,11 +58,12 @@
   const lista = () => `<ul class="h-chk">${CHK.map(c => `<li><span>${esc(c[0])}</span><b>- -</b></li>`).join('')}</ul>`;
   const btn = (a, t, g) => `<button class="btn${g ? ' ghost' : ''}" type="button" data-a="${a}">${esc(t)}</button>`;
   const ops = (arr, sel, cls) => `<div class="h-ops ${cls || ''}">${arr.map(x => { const [v, d] = Array.isArray(x) ? x : [x]; return `<button type="button" data-op="${esc(v)}" aria-pressed="${sel === v}">${esc(v)}${d ? `<small>${esc(d)}</small>` : ''}</button>`; }).join('')}</div>`;
+  const MIS = '<button class="h-mis" type="button" data-a="mis">Mis vuelos de prueba</button>';
   const R = {};
   const VISTA = {
     inicio: () => o.hoja
-      ? `<h2 tabindex="-1">Tiene una hoja pendiente</h2><p>${esc(o.hoja.txt)}</p><p class="h-av"><span><b>${o.hoja.avance[0]}</b> de ${o.hoja.avance[1]} ítems marcados</span><span><b>${o.hoja.alertas}</b> ${o.hoja.alertas === 1 ? 'alerta' : 'alertas'}</span></p><div class="h-pie">${btn('seguir', 'Continuar hoja pendiente')}${btn('nueva', 'Nuevo vuelo', 1)}</div>`
-      : `<div class="h-pie">${btn('tipo', 'Nuevo vuelo')}</div>`,
+      ? `<h2 tabindex="-1">Tiene una hoja pendiente</h2><p>${esc(o.hoja.txt)}</p><p class="h-av"><span><b>${o.hoja.avance[0]}</b> de ${o.hoja.avance[1]} ítems marcados</span><span><b>${o.hoja.alertas}</b> ${o.hoja.alertas === 1 ? 'alerta' : 'alertas'}</span></p><div class="h-pie">${btn('seguir', 'Continuar hoja pendiente')}${btn('nueva', 'Nuevo vuelo', 1)}${MIS}</div>`
+      : `<div class="h-pie">${btn('tipo', 'Nuevo vuelo')}${MIS}</div>`,
     test: () => `<h2 tabindex="-1">Revisando la app</h2>${lista()}`,
     fin: () => {
       const no = res.some(r => r[0] === 'no'), av = res.some(r => r[0] === 'av');
@@ -95,6 +96,7 @@
     if (!a) return;
     const k = a.dataset.a;
     if (k === 'test') test();
+    else if (k === 'mis') o.mis();
     else if (k === 'seguir') { cerrar(); o.seguir(); }
     else { if (k === 'inicio') { corrida++; res = null; if (h3d) h3d.speed(6); } paso = k === 'nueva' ? 'borrar' : k; pinta(); }
   }
@@ -137,7 +139,7 @@
   }
   window.MTFHola = {
     vista() { try { return sessionStorage.getItem('mtf-hola') === '1'; } catch (e) { return false; } },
-    /* op: { hoja: null | {txt, vista, avance: [hechos, total], alertas}, purp, ac, seguir(), empezar({ptype,purpose,aircraft}), preguntar } */
+    /* op: { mis(): abre Mis vuelos de prueba, hoja: null | {txt, vista, avance: [hechos, total], alertas}, purp, ac, seguir(), empezar({ptype,purpose,aircraft}), preguntar } */
     open(op) {
       if (el) return; o = op; res = null; Object.assign(R, { ptype: '', purpose: '', aircraft: '' }); paso = op.preguntar ? 'tipo' : 'inicio';
       el = document.createElement('div'); el.className = 'hola'; el.id = 'hola'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Bienvenida'); el.style.setProperty('--fondo', `url(${fondo()})`);
