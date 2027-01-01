@@ -662,7 +662,7 @@ async function buildPDF(S, E, PDFLib) {
   const rr = remarkRows('p2r', ['eco'], 2);
   R.push(...rr);
   const sig = [h.grade, (h.name || '').toUpperCase()].filter(Boolean).join(' ');
-  R.push({ c: [{ w: 0.2, t: 'Signature:', b: 1 }, { w: 0.45, t: sig, b: 1 }, { w: 0.35, t: 'IDP:', b: 1 }], h: 1.4 });
+  R.push({ c: [{ w: 0.2, t: 'Signature:', b: 1 }, { w: 0.45, t: sig, b: 1 }, { w: 0.35, t: `IDP: ${String(h.idp || '').trim()}`.trim(), b: 1 }], h: 1.4 });
   column(p2, M + CW + GAP, R, H - M, M);
   [p1, p2].forEach((p, i) => txt(p, `${h.aircraft || ''}  ${h.date || ''}  -  Pág. ${i + 1}/2`, W - M - 120, 6, 6, fR));
   return await doc.save();
