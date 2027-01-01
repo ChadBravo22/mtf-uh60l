@@ -156,23 +156,23 @@ table.t input{min-width:76px}
 .tbprev td small{color:var(--mute)}
 .cam{font-size:13px}
 .pmsg{grid-column:1/-1;font-size:14px;padding:7px 12px;border-radius:6px;background:var(--accbg);border:1px solid var(--line2)}
-/* Bloque igual a la hoja impresa: papel, líneas negras, encabezado gris */
-.hj{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 14px;background:#fff;color:#000;border:2px solid #000;font:16px/1.3 Arial,Helvetica,sans-serif}
-.hj th,.hj td{border:1px solid #000;padding:6px 8px;text-align:left;font-weight:400}
-.hj th{background:#C4C4C4;text-align:center;font-weight:700}
+/* Bloque igual a la hoja impresa: mismas casillas, sobre negro y con los espacios para digitar en gris (pedido de Chad) */
+.hj{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 14px;background:#000;color:#fff;border:2px solid #8A9396;font:16px/1.3 Arial,Helvetica,sans-serif}
+.hj th,.hj td{border:1px solid #6B7578;padding:6px 8px;text-align:left;font-weight:400}
+.hj th{background:#3A4245;text-align:center;font-weight:700}
 .hj .sub td,.hj .cen{text-align:center}
 .hj sub{font-size:.7em}
 .hj b{font-size:18px}
-.hj input{min-height:44px;min-width:0;width:100%;padding:0 2px;border:0;border-bottom:1px solid #000;border-radius:0;background:#E6EBE0;color:#000;font:16px Arial,Helvetica,sans-serif;text-align:center}
+.hj input{min-height:44px;min-width:0;width:100%;padding:0 2px;border:0;border-bottom:1px solid #C9D0D2;border-radius:0;background:#4A5053;color:#fff;font:16px Arial,Helvetica,sans-serif;text-align:center}
 .hj .ren{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .hj .ren input{flex:1}
 .hj .ecu{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:3px;align-items:center}
-.hj output{display:flex;align-items:center;justify-content:center;min-height:44px;border-bottom:1px solid #000}
+.hj output{display:flex;align-items:center;justify-content:center;min-height:44px;border-bottom:1px solid #C9D0D2}
 .hj .fra{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .hj .fra output{flex:0 1 84px}
-.hj .qu{display:grid;text-align:center}.hj .qu i{font-style:normal}.hj .qu i+i{border-top:1px solid #000}
-.hj .warn{background:#FFE08A}.hj .warnR{background:#FFC4BF}.hj .warnB{background:#CFE3F7}
-.hj input:focus-visible{outline:3px solid #1F5FA8;outline-offset:-1px}
+.hj .qu{display:grid;text-align:center}.hj .qu i{font-style:normal}.hj .qu i+i{border-top:1px solid #C9D0D2}
+.hj .warn{background:#5A4700}.hj .warnR{background:#6B1A1D}.hj .warnB{background:#28404F}
+.hj input:focus-visible{outline:3px solid var(--acc);outline-offset:-1px}
 .mpcard>.wmsg{margin:0 0 10px}
 .grid.dos{grid-template-columns:1fr 1fr}.grid.dos .f{margin-bottom:10px}
 .mpdet{margin-top:6px}.mpdet summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.mpdet summary::before{content:"▸";margin-right:8px}.mpdet[open] summary::before{content:"▾"}
@@ -462,7 +462,7 @@ function p2View() {
     ${[1, 2, 3].map(i => `<label class="f"><b>${['1st', '2nd', '3rd'][i - 1]} Read (°C)</b>${inp(`hit_r${i}_${e}`)}</label>`).join('')}
     <div class="calc">Table <b>${c['hit_tab' + e] ?? '—'}</b> °C · Margin <b>${c['hit_m' + e] ?? '—'}</b> °C<br>Acceptance: +20 → <b>${c['hit_p' + e] ?? '—'}</b> · −20 → <b>${c['hit_n' + e] ?? '—'}</b>${['hit_tabDet', 'hit_mDet', 'hit_msg'].map(k => c[k + e] ? `<span class="det">${esc(c[k + e])}</span>` : '').join('')}</div></div>`).join('')}</div>
     <div class="acts" style="justify-content:flex-start"><button class="btn ghost" type="button" data-hit="taxi">‹ Volver a Taxi, ítem 5</button></div></section>
-  <section class="card mpcard"><h2>Maximum Power Data</h2><p class="lead">Mismo orden y casillas de la hoja. Los espacios sombreados se digitan; lo demás se calcula.</p>
+  <section class="card mpcard"><h2>Maximum Power Data</h2><p class="lead">Mismo orden y casillas de la hoja. Los espacios en gris se digitan; lo demás se calcula.</p>
     <table class="hj"><thead><tr><th colspan="3">CRUISE · 3. Maximum Power Check</th></tr><tr class="sub"><td></td><td>#1 Engine</td><td>#2 Engine</td></tr></thead><tbody>
       <tr><td>a. PA</td>${['1', '2'].map(e => `<td><span class="ren">${hin('c3pa' + n2(e), `PA, motor ${e}, ft`, 0, 'numeric')}<span>ft</span></span></td>`).join('')}</tr>
       <tr><td>b. FAT</td>${['1', '2'].map(e => `<td><span class="ren">${hin('c3fat' + n2(e), `FAT, motor ${e}, °C`, 0, 'text')}<span>°C</span></span></td>`).join('')}</tr></tbody></table>
