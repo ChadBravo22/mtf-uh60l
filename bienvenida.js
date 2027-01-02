@@ -58,12 +58,16 @@
   const lista = () => `<ul class="h-chk">${CHK.map(c => `<li><span>${esc(c[0])}</span><b>- -</b></li>`).join('')}</ul>`;
   const btn = (a, t, g) => `<button class="btn${g ? ' ghost' : ''}" type="button" data-a="${a}">${esc(t)}</button>`;
   const ops = (arr, sel, cls) => `<div class="h-ops ${cls || ''}">${arr.map(x => { const [v, d] = Array.isArray(x) ? x : [x]; return `<button type="button" data-op="${esc(v)}" aria-pressed="${sel === v}">${esc(v)}${d ? `<small>${esc(d)}</small>` : ''}</button>`; }).join('')}</div>`;
-  const MIS = '<button class="h-mis" type="button" data-a="mis">Mis vuelos de prueba</button>';
+  // Entrada: un ícono por acción, cada uno siempre con el mismo color de la paleta Camaleón (nunca rojo, amarillo ni verde vivos: son operacionales)
+  const HELI = ['nuevo', 'Nuevo vuelo', '<path d="M3 4.5h15M10.500 4.500v3.500"/><path d="M6.500 8h5.500c4 0 7 2.200 7 5s-1.500 3.500-3.500 3.500H10c-2.500 0-3.700-2-4.200-4L2 11.500V8.500"/><path d="M13 8v4.500h5.800M8.500 16.500v3M15 16.500v3M6 19.500h12"/>'];
+  const ICO = { seguir: ['seguir', 'Continuar', '<path d="M18 10V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M8 8h6M8 12h4"/><path d="m14 21 .7-3.200 5-5a1.600 1.600 0 0 1 2.300 2.300l-5 5z"/>'], nueva: HELI, tipo: HELI,
+    mis: ['mis', 'Mis vuelos', '<path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v18H6.500A1.500 1.500 0 0 1 5 19.500z"/><path d="M5 17.500h14M3 7.500h3.500M3 12h3.500"/><path d="m9.800 9.800 2 2 3.700-4"/>'] };
+  const dock = l => `<div class="h-dock">${l.map(a => `<button type="button" data-a="${a}" class="d-${ICO[a][0]}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[a][2]}</svg></span>${ICO[a][1]}</button>`).join('')}</div>`;
   const R = {};
   const VISTA = {
     inicio: () => o.hoja
-      ? `<h2 tabindex="-1">Tiene una hoja pendiente</h2><p>${esc(o.hoja.txt)}</p><p class="h-av"><span><b>${o.hoja.avance[0]}</b> de ${o.hoja.avance[1]} ítems marcados</span><span><b>${o.hoja.alertas}</b> ${o.hoja.alertas === 1 ? 'alerta' : 'alertas'}</span></p><div class="h-pie">${btn('seguir', 'Continuar hoja pendiente')}${btn('nueva', 'Nuevo vuelo', 1)}${MIS}</div>`
-      : `<div class="h-pie">${btn('tipo', 'Nuevo vuelo')}${MIS}</div>`,
+      ? `<h2 tabindex="-1">Tiene una hoja pendiente</h2><p>${esc(o.hoja.txt)}</p><p class="h-av"><span><b>${o.hoja.avance[0]}</b> de ${o.hoja.avance[1]} ítems marcados</span><span><b>${o.hoja.alertas}</b> ${o.hoja.alertas === 1 ? 'alerta' : 'alertas'}</span></p>${dock(['seguir', 'nueva', 'mis'])}`
+      : dock(['tipo', 'mis']),
     test: () => `<h2 tabindex="-1">Revisando la app</h2>${lista()}`,
     fin: () => {
       const no = res.some(r => r[0] === 'no'), av = res.some(r => r[0] === 'av');

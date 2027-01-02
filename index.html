@@ -272,6 +272,13 @@ body.con-hola{overflow:hidden}
 .hola.preg .h-esc h1{font-size:clamp(18px,4.6vw,24px);margin-top:10px}
 .hola.preg .h-3d{height:clamp(150px,22vh,280px)}
 @media(max-width:600px){.top h1{font-size:18px}.card{padding:14px}.card h2{font-size:19px}.it{gap:8px 10px}.acts-top{flex:1 1 100%}.acts-top .btn{flex:1 1 auto;min-height:44px;padding:8px 10px;font-size:14px}.fd-kv{grid-template-columns:minmax(0,1fr)}.fd-kv dt{margin-top:4px}}
+.h-dock{margin-top:auto;display:flex;justify-content:center;gap:clamp(10px,5vw,40px);padding-top:8px}
+.h-dock button{flex:0 1 132px;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;border:0;background:none;color:#fff;font:700 15px/1.2 var(--f);text-shadow:0 1px 4px #000;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.h-dock span{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:24px;color:#fff;background:linear-gradient(180deg,#FFFFFF4D 0%,#FFFFFF1F 47%,#FFFFFF00 53%,#FFFFFF26 100%),var(--c);box-shadow:inset 0 1px 1px #FFFFFF8C,inset 0 -8px 14px -8px #FFFFFF66,0 10px 24px -8px #000000CC;transition:transform .18s cubic-bezier(.3,1.6,.6,1),filter .15s}
+.h-dock span::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(145deg,#FFFFFFE6,#FFFFFF33 28%,#FFFFFF14 55%,#FFFFFF8C);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.h-dock svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.h-dock .d-seguir{--c:#CFCEAC}.h-dock .d-seguir span{color:var(--accink)}.h-dock .d-nuevo{--c:#4B6643}.h-dock .d-mis{--c:#7A4F3C}
+.h-dock button:active span{transform:scale(.94);filter:brightness(1.12)}.h-dock button:focus-visible{outline-offset:6px;border-radius:12px}
 .h-mis{min-height:44px;border:0;background:none;color:var(--ink);font:400 16px var(--f);text-decoration:underline;text-underline-offset:5px;cursor:pointer}
 
 /* ---- Mis vuelos de prueba ---- */
@@ -296,6 +303,7 @@ body.con-mv{overflow:hidden}
 .mv-err{padding:10px 14px;border:1px solid var(--line2);border-radius:6px;background:var(--soft);font-weight:700}.mv-listo{font-weight:700}.mv-vacio{padding:24px 0;text-align:center}.mv-clave{margin:0;grid-column:1/-1;font-size:15px}.mv form .btn{align-self:end}
 .mv-malas{padding-left:20px}.mv-malas li{margin:6px 0;overflow-wrap:anywhere}.mv summary{min-height:44px;padding:10px 0;cursor:pointer;border-top:1px solid var(--line)}
 .mv-hechas{list-style:none;margin:0;padding:0 0 10px}.mv-hechas li{display:flex;gap:10px;padding:5px 0;font-size:15px}.mv-hechas i{flex:none;width:18px;font-style:normal;font-weight:700}.mv-hechas .x i{color:var(--rojoink)}.mv-hechas small{display:block;color:var(--mute);font-size:13px}
+@media(max-height:700px){.hola:not(.preg) .h-3d{height:135px}.hola:not(.preg) .h-esc h1{font-size:22px;margin-top:8px}.hola:not(.preg) .h-pan{gap:9px;padding-top:4px}.h-dock span{width:68px;height:68px;border-radius:20px}.h-dock svg{width:38px;height:38px}}
 @media(max-height:520px){.h-3d,.hola.preg .h-3d{height:170px}}
 </style>
 </head>
