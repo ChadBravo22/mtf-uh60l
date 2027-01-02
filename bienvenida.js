@@ -133,11 +133,11 @@
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(x => e.addEventListener(x, no)); e.addEventListener('contextmenu', x => x.preventDefault());
   }
 
-  /* Foto de fondo: cambia sola cada 8 días según la fecha del equipo, también sin señal. El ciclo empezó el 28DIC2026 con la del río.
+  /* Foto de fondo: cambia sola cada 8 días según la fecha del equipo, también sin señal. El ciclo se cuenta desde el 02ENE2027, con la de la cola.
      Para sumar una foto: guardarla en bienvenida/, ponerla aquí y en FILES de sw.js. */
-  const FONDOS = ['rio', 'cola', 'curva', 'tarde', 'selva'], DIAS = 8;
+  const FONDOS = ['cola', 'curva', 'tarde', 'selva', 'rio'], DIAS = 8;
   function fondo(h = new Date()) {
-    const d = Math.floor((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(2026, 11, 28)) / 864e5 / DIAS), n = FONDOS.length;
+    const d = Math.floor((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(2027, 0, 2)) / 864e5 / DIAS), n = FONDOS.length;
     return `bienvenida/fondo-${FONDOS[((d % n) + n) % n]}.jpg`;
   }
 
