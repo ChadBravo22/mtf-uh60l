@@ -58,11 +58,17 @@
   const lista = () => `<ul class="h-chk">${CHK.map(c => `<li><span>${esc(c[0])}</span><b>- -</b></li>`).join('')}</ul>`;
   const btn = (a, t, g) => `<button class="btn${g ? ' ghost' : ''}" type="button" data-a="${a}">${esc(t)}</button>`;
   const ops = (arr, sel, cls) => `<div class="h-ops ${cls || ''}">${arr.map(x => { const [v, d] = Array.isArray(x) ? x : [x]; return `<button type="button" data-op="${esc(v)}" aria-pressed="${sel === v}">${esc(v)}${d ? `<small>${esc(d)}</small>` : ''}</button>`; }).join('')}</div>`;
-  // Entrada: un ícono por acción, cada uno siempre con el mismo color de la paleta Camaleón (nunca rojo, amarillo ni verde vivos: son operacionales)
-  const HELI = ['nuevo', 'Nuevo vuelo', '<path d="M3 4.5h15M10.500 4.500v3.500"/><path d="M6.500 8h5.500c4 0 7 2.200 7 5s-1.500 3.500-3.500 3.500H10c-2.500 0-3.700-2-4.200-4L2 11.500V8.500"/><path d="M13 8v4.500h5.800M8.500 16.500v3M15 16.500v3M6 19.500h12"/>'];
-  const ICO = { seguir: ['seguir', 'Continuar', '<path d="M18 10V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M8 8h6M8 12h4"/><path d="m14 21 .7-3.200 5-5a1.600 1.600 0 0 1 2.300 2.300l-5 5z"/>'], nueva: HELI, tipo: HELI,
-    mis: ['mis', 'Mis vuelos', '<path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v18H6.500A1.500 1.500 0 0 1 5 19.500z"/><path d="M5 17.500h14M3 7.500h3.500M3 12h3.500"/><path d="m9.800 9.800 2 2 3.700-4"/>'] };
-  const dock = l => `<div class="h-dock">${l.map(a => `<button type="button" data-a="${a}" class="d-${ICO[a][0]}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[a][2]}</svg></span>${ICO[a][1]}</button>`).join('')}</div>`;
+  // Entrada: un botón por acción, cada uno siempre con el mismo color de la paleta Camaleón (nunca rojo, amarillo ni verde vivos: son operacionales).
+  // Los dibujos son macizos, con degradado y sombra, para que se vean en relieve; cada máscara (m) recorta ventanas, renglones y chulo.
+  const HELI = ['nuevo', 'Nuevo vuelo', '<path d="M10.500 25.500c1-2.700 3.300-4.300 6.500-4.300v4.300z"/><rect x="19.800" y="21.200" width="5" height="4.600" rx=".9"/><rect x="26.800" y="21.200" width="4" height="4.600" rx=".9"/>',
+    '<rect x="3" y="10.200" width="37" height="2.700" rx="1.350"/><path d="M19.500 12h5l1.500 5.500h-8z"/><path d="M6.500 27.500C6.500 21.500 11.500 17 18.500 17H29c2.600 0 4.300 1.200 6 2.300l6.300 1.200 2-7.300c.2-.8.800-1.200 1.500-1.200s1.300.7 1.200 1.500L44.700 23c-.2 1.200-1 1.900-2.200 2.100l-8.200 1.400C32.800 30.700 29.500 33 25 33H13c-4.200 0-6.500-2.200-6.500-5.500z"/><path d="M13.700 32h2.600v3h-2.600z"/><circle cx="15" cy="36.600" r="2.700"/><path d="M27 31.500h2.400l1.600 4h-2.500z"/><circle cx="30" cy="36.600" r="2.200"/>'];
+  const ICO = { nueva: HELI, tipo: HELI,
+    seguir: ['seguir', 'Continuar', '<path d="M15 14.500h14M15 21h10M15 27.500h6" stroke="#000" stroke-width="2.700" stroke-linecap="round" fill="none"/><path d="m22.500 40.500 1.800-7.500L37.500 19.800a4.500 4.500 0 0 1 6.300 6.300L30.500 39.300z" stroke="#000" stroke-width="4.500" stroke-linejoin="round"/>',
+      '<rect x="8" y="5" width="28" height="37" rx="5"/>', '<path d="m23.800 39.700 1.700-6 11.700-11.700 4.600 4.600-11.700 11.700zM38.700 20.500l1-1a2.800 2.800 0 0 1 4 0l.6.600a2.800 2.800 0 0 1 0 4l-1 1z"/>'],
+    mis: ['mis', 'Mis vuelos', '<path d="M17.300 5v38" stroke="#000" stroke-width="1.800"/><path d="m22.300 23.500 4.200 4.300 7.500-8.600" stroke="#000" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+      '<rect x="10" y="5" width="30" height="38" rx="5"/>', '<rect x="6" y="12" width="8" height="3.400" rx="1.700"/><rect x="6" y="22.300" width="8" height="3.400" rx="1.700"/><rect x="6" y="32.600" width="8" height="3.400" rx="1.700"/>'] };
+  const dibujo = ([k, , recorte, base, encima]) => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="g-${k}" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="43"><stop class="g1"/><stop offset="1" class="g2"/></linearGradient><mask id="m-${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path d="M0 0h48v48H0z" fill="#fff"/>${recorte}</mask></defs><g fill="url(#g-${k})"><g mask="url(#m-${k})">${base}</g>${encima || ''}</g></svg>`;
+  const dock = l => `<div class="h-dock">${l.map(a => `<button type="button" data-a="${a}" class="d-${ICO[a][0]}"><span>${dibujo(ICO[a])}</span>${ICO[a][1]}</button>`).join('')}</div>`;
   const R = {};
   const VISTA = {
     inicio: () => o.hoja
