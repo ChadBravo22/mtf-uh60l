@@ -77,3 +77,5 @@ Cuando cambie cualquier archivo, suba el número de `VERSION` en `sw.js` (por ej
 ## Datos
 
 Los datos del vuelo se guardan solo en el navegador de cada dispositivo. El botón **Nuevo vuelo** empieza una hoja limpia. No hay base de datos central.
+
+**Mis vuelos de prueba** (`vuelos.js`): al generar el PDF, el vuelo queda en la base de datos del navegador (IndexedDB) con sus tareas y su PDF. Generar de nuevo el PDF de la misma hoja actualiza el vuelo. Se exporta en PDF y Excel, y el respaldo es un archivo cifrado (AES-GCM) con la clave que pone el PPM; sin la clave no se puede abrir. Es un apoyo personal y no reemplaza los registros oficiales.

@@ -44,7 +44,7 @@ input:disabled{opacity:.45;background:var(--soft)}
 .top{background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) var(--lado) 6px}
 .navbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:0 var(--lado)}
 .brand{display:flex;align-items:center;gap:12px;flex:1 1 280px}
-.acts-top{display:flex;gap:8px;flex:0 1 auto}
+.acts-top{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}
 .top .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .crestwrap{flex:none;line-height:0}
 .crest{width:48px;height:56px;object-fit:contain}
@@ -272,6 +272,45 @@ body.con-hola{overflow:hidden}
 .hola.preg .h-esc h1{font-size:clamp(18px,4.6vw,24px);margin-top:10px}
 .hola.preg .h-3d{height:clamp(150px,22vh,280px)}
 @media(max-width:600px){.top h1{font-size:18px}.card{padding:14px}.card h2{font-size:19px}.it{gap:8px 10px}.acts-top{flex:1 1 100%}.acts-top .btn{flex:1 1 auto;min-height:44px;padding:8px 10px;font-size:14px}.fd-kv{grid-template-columns:minmax(0,1fr)}.fd-kv dt{margin-top:4px}}
+/* botones de la entrada: cristal en 3D del tamaño de un ícono del celular. Canto abajo, reflejo arriba y sombra; al tocarlos se hunden */
+.h-dock{margin-top:auto;display:flex;justify-content:center;gap:clamp(6px,4vw,30px);padding-top:8px}
+.h-dock button{flex:0 1 96px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0;border:0;background:none;color:#fff;font:700 14px/1.2 var(--f);text-shadow:0 1px 3px #000,0 0 10px #000000B3;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.h-dock span{position:relative;display:grid;place-items:center;width:66px;height:70px;border-radius:22px;
+  background:radial-gradient(90% 55% at 50% 108%,rgb(var(--l)/.6),rgb(var(--l)/0)),linear-gradient(180deg,rgb(var(--c)/calc(var(--a) - .08)),rgb(var(--c)/calc(var(--a) + .1)));-webkit-backdrop-filter:blur(1.5px) saturate(160%) brightness(1.1);backdrop-filter:blur(1.5px) saturate(160%) brightness(1.1);
+  box-shadow:inset 0 1.5px 1px #FFFFFFB3,inset 1px 0 1px #FFFFFF40,inset -1px 0 1px #FFFFFF26,inset 0 -2px 2px #0000004D,0 1px 0 rgb(var(--k)),0 3px 0 rgb(var(--k)),0 5px 0 rgb(var(--k)/.92),0 6px 1px #000000A6,0 16px 20px -4px #000000D9;transition:transform .16s cubic-bezier(.3,1.6,.6,1),box-shadow .16s}
+.h-dock span::before{content:"";position:absolute;inset:2px 4px auto;height:45%;border-radius:19px 19px 50% 50%/19px 19px 32% 32%;background:linear-gradient(180deg,#FFFFFF6B,#FFFFFF08);pointer-events:none}
+.h-dock svg{position:relative;display:block;width:42px;height:42px;filter:drop-shadow(0 1px 0 var(--b)) drop-shadow(0 2.5px 2px #00000073)}
+.h-dock .g1{stop-color:#fff}.h-dock .g2{stop-color:#CBD5CC}
+.h-dock .d-seguir{--c:221 220 190;--l:255 253 226;--k:132 130 98;--a:.6;--b:#FFFFFF8C}.h-dock .d-seguir .g1{stop-color:#3B5D49}.h-dock .d-seguir .g2{stop-color:#12251B}.h-dock .d-seguir svg{filter:drop-shadow(0 1px 0 var(--b)) drop-shadow(0 2px 2px #00000040)}
+.h-dock .d-nuevo{--c:99 125 90;--l:156 196 140;--k:40 58 36;--a:.4;--b:#22351E}
+.h-dock .d-mis{--c:132 88 68;--l:204 152 124;--k:60 38 28;--a:.44;--b:#3A241A}
+.h-dock button:active span{transform:translateY(4px);box-shadow:inset 0 1.5px 1px #FFFFFF99,inset 0 -2px 2px #0000004D,0 1px 0 rgb(var(--k)),0 2px 1px #000000A6,0 6px 10px -3px #000000CC}.h-dock button:focus-visible{outline-offset:6px;border-radius:16px}
+@media(prefers-reduced-transparency:reduce){.h-dock span{background:rgb(var(--c))}}
+.h-mis{min-height:44px;border:0;background:none;color:var(--ink);font:400 16px var(--f);text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+
+/* ---- Mis vuelos de prueba ---- */
+body.con-mv{overflow:hidden}
+.mv{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+.mv-top{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) var(--lado) 0}
+.mv-cab{display:flex;align-items:center;gap:14px;padding-bottom:8px}.mv-cab .btn{flex:none}.mv-cab h1{margin:0;font-size:20px;line-height:1.2;color:var(--tit)}.mv-cab h1:focus{outline:0}
+.mv-tabs[hidden]{display:none}.mv-tabs .chip{flex:1 0 auto}
+.mv-cuerpo{max-width:980px;margin:0 auto;padding:16px var(--lado) 30px}.mv-cuerpo .foot{margin:24px 0 0}
+.mv-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.mv-filtros input{grid-column:1/-1}.mv-filtros select{text-overflow:ellipsis}
+@media(max-width:600px){.mv-filtros select:nth-child(6){grid-column:1/-1}}
+.mv-cta{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:8px;margin:16px 0;align-items:end}.mv-cta p{margin:0;font-size:13px;color:var(--mute)}.mv-cta b{display:block;font-size:26px;line-height:1.15;color:var(--tit);font-variant-numeric:tabular-nums}.mv-cta p:first-child b{font-size:42px;line-height:1;color:var(--acc)}
+.mv-fil{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;font-size:15px}.mv-fil .btn{flex:none}
+.mv-lista,.mv-tareas{border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
+.mv-v{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:3px 12px;width:100%;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.mv-v:first-child,.mv-tareas button:first-child{border-top:0}.mv-v:hover,.mv-tareas button:hover{background:var(--soft)}.mv-v:focus-visible,.mv-tareas button:focus-visible{outline-offset:-3px}
+.mv-v b{font-size:17px;color:var(--tit)}.mv-f{font-size:14px;line-height:25px;color:var(--mute);font-variant-numeric:tabular-nums}.mv-t{font-size:14px;line-height:25px;color:var(--acc)}.mv-p,.mv-v .mv-r{grid-column:2/-1;font-size:15px}.mv-v .mv-r{font-size:14px;color:var(--mute)}
+.mv-ok{color:var(--ok)}.mv-x{color:var(--rojoink);font-weight:700}
+.mv-exp{margin-top:22px}.mv-exp .lead{margin:0 0 6px}.mv .acts{justify-content:flex-start}
+.mv-sec{margin:20px 0 8px}.mv-tareas button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;width:100%;min-height:54px;padding:9px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}.mv-tareas small{grid-row:2;color:var(--mute);font-size:13px}.mv-tareas b{grid-area:1/2/3/3;align-self:center;font-size:22px;color:var(--acc);font-variant-numeric:tabular-nums}
+.mv-av{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line2);border-radius:6px;background:var(--accbg);font-size:15px}.mv-av .btn{display:block;margin-top:10px}
+.mv-err{padding:10px 14px;border:1px solid var(--line2);border-radius:6px;background:var(--soft);font-weight:700}.mv-listo{font-weight:700}.mv-vacio{padding:24px 0;text-align:center}.mv-clave{margin:0;grid-column:1/-1;font-size:15px}.mv form .btn{align-self:end}
+.mv-malas{padding-left:20px}.mv-malas li{margin:6px 0;overflow-wrap:anywhere}.mv summary{min-height:44px;padding:10px 0;cursor:pointer;border-top:1px solid var(--line)}
+.mv-hechas{list-style:none;margin:0;padding:0 0 10px}.mv-hechas li{display:flex;gap:10px;padding:5px 0;font-size:15px}.mv-hechas i{flex:none;width:18px;font-style:normal;font-weight:700}.mv-hechas .x i{color:var(--rojoink)}.mv-hechas small{display:block;color:var(--mute);font-size:13px}
+@media(max-height:700px){.hola:not(.preg) .h-3d{height:135px}.hola:not(.preg) .h-esc h1{font-size:22px;margin-top:8px}.hola:not(.preg) .h-pan{gap:9px;padding-top:4px}.h-dock button{gap:12px}.h-dock span{width:60px;height:63px;border-radius:20px}.h-dock svg{width:38px;height:38px}}
 @media(max-height:520px){.h-3d,.hola.preg .h-3d{height:170px}}
 </style>
 </head>
@@ -279,7 +318,7 @@ body.con-hola{overflow:hidden}
 <header class="top">
   <div class="row">
     <div class="brand"><span class="crestwrap"><img class="crest" src="bienvenida/escudo-bamav2.webp" alt="Escudo del BAMAV2"></span><h1>MTF UH-60L Check Sheet<small id="sum">Nueva hoja</small></h1></div>
-    <div class="acts-top"><button class="btn ghost" id="bNew" type="button">Nuevo vuelo</button>
+    <div class="acts-top"><button class="btn ghost" id="bMis" type="button">Mis vuelos</button><button class="btn ghost" id="bNew" type="button">Nuevo vuelo</button>
     <button class="btn" id="bPdf" type="button">Validar y generar PDF</button></div>
   </div>
 </header>
@@ -300,6 +339,7 @@ body.con-hola{overflow:hidden}
 <script src="core.js"></script>
 <script src="overlay.js"></script>
 <script src="bienvenida.js"></script>
+<script src="vuelos.js"></script>
 <script src="pdf-lib.min.js"></script>
 <script>
 {
@@ -853,8 +893,7 @@ document.getElementById('bPdf').addEventListener('click', () => {
 const cargaJS = src => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); mal(new Error('no cargó ' + src)); }; document.head.append(s); });
 let visorPDF = null;
 const visor = () => visorPDF = visorPDF || cargaJS('vista/pdf.worker.min.js').then(() => cargaJS('vista/pdf.min.js')).then(() => window.pdfjsLib).catch(e => { visorPDF = null; throw e; });
-async function vistaPrevia(bytes, url) {
-  const caja = document.getElementById('hojas');
+async function vistaPrevia(bytes, url, caja) {
   try {
     const lib = await visor();
     const doc = await lib.getDocument({ data: new Uint8Array(bytes), disableFontFace: true, isEvalSupported: false, useWorkerFetch: false, standardFontDataUrl: new URL('vista/', document.baseURI).href }).promise;
@@ -869,6 +908,23 @@ async function vistaPrevia(bytes, url) {
     caja.replaceChildren(...figs); doc.destroy();
   } catch (e) { caja.innerHTML = `<p>No se pudo dibujar la vista previa de las dos hojas; el PDF para descargar o compartir sí está completo.</p><iframe class="pv" title="Vista previa del PDF" src="${url}"></iframe>`; }
 }
+/* Archivo listo: Compartir y Descargar. alSalir se llama cuando el archivo sí se compartió o se descargó */
+function entrega(out, name, blob, txt, alSalir) {
+  out.innerHTML = `<p>Archivo listo: <b>${esc(name)}</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" data-sh type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir</button><button class="btn ghost" data-dl type="button">Descargar</button></div><p class="shmsg" role="status">Compartir abre el menú del dispositivo para enviarlo por correo, WhatsApp u otra app, o guardarlo en Archivos.</p>`;
+  const file = new File([blob], name, { type: blob.type }), msg = out.querySelector('.shmsg'), salio = () => alSalir && Promise.resolve(alSalir()).catch(() => {});
+  out.querySelector('[data-sh]').onclick = async () => {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name, text: txt }); msg.textContent = 'Listo: elija la app en el menú que se abrió.'; salio(); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    msg.textContent = 'Este navegador no deja compartir archivos desde aquí. Toque Descargar y adjúntelo desde el correo o WhatsApp. En el iPad o el celular, con la app instalada desde Safari, el botón Compartir abre el menú directamente.';
+  };
+  out.querySelector('[data-dl]').onclick = async () => {
+    const d = await claude.use('downloads');
+    if (!d) { msg.textContent = 'La descarga no está disponible en esta vista; revise la configuración de la app.'; return; }
+    try { await d.save({ filename: name, data: blob }); msg.textContent = 'Archivo enviado a Descargas.'; salio(); } catch (e) { msg.textContent = `No se guardó: ${e.code === 'declined' ? 'cancelado' : e.message || e.code || 'cancelado'}`; }
+  };
+}
 async function makePDF() {
   const out = document.getElementById('pdfOut'); out.textContent = 'Generando PDF sobre el formato MTF…';
   try {
@@ -876,30 +932,21 @@ async function makePDF() {
     const bytes = await MTF.buildOverlayPDF(S, evaluate(S), PDFLib, bg);
     const name = `MTF_${S.h.aircraft || 'UH60L'}_${S.h.date || today()}.pdf`.replace(/[^\w.\-]/g, '_');
     const blob = new Blob([bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
-    out.innerHTML = `<p>PDF listo: <b>${esc(name)}</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir PDF</button><button class="btn ghost" id="dl" type="button">Descargar PDF</button></div><p class="shmsg" id="shmsg">Compartir abre el menú del dispositivo para enviarlo por correo, WhatsApp u otra app.</p><div class="hojas" id="hojas" aria-live="polite">Preparando la vista previa…</div>`;
-    vistaPrevia(bytes, url);
-    const file = new File([blob], name, { type: 'application/pdf' });
-    const shmsg = document.getElementById('shmsg');
-    document.getElementById('share').onclick = async () => {
-      const txt = `MTF ${S.h.aircraft || 'UH-60L'} · ${S.h.date || today()}`;
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: name, text: txt }); shmsg.textContent = 'Listo: elija la app en el menú que se abrió.'; return; }
-        catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      shmsg.textContent = 'Este navegador no deja compartir archivos desde aquí. Toque Descargar PDF y adjúntelo desde el correo o WhatsApp. En el iPad o el celular, con la app instalada desde Safari, el botón Compartir abre el menú directamente.';
-    };
-    document.getElementById('dl').onclick = async () => {
-      const d = await claude.use('downloads');
-      if (!d) { out.insertAdjacentHTML('beforeend', '<p>La descarga no está disponible en esta vista; revise la configuración de la app.</p>'); return; }
-      try { await d.save({ filename: name, data: blob }); } catch (e) { try { await d.save({ filename: name, data: bytes }); } catch (e2) { out.insertAdjacentHTML('beforeend', `<p>No se guardó: ${esc(e2.message || e2.code || 'cancelado')}</p>`); } }
-    };
+    entrega(out, name, blob, `MTF ${S.h.aircraft || 'UH-60L'} · ${S.h.date || today()}`);
+    const rec = document.createElement('p'), hojas = document.createElement('div'); rec.className = 'shmsg'; rec.setAttribute('role', 'status'); hojas.className = 'hojas'; hojas.id = 'hojas'; out.querySelector('[data-dl]').id = 'dl'; hojas.textContent = 'Preparando la vista previa…'; out.append(rec, hojas);
+    vistaPrevia(bytes, url, hojas);
+    try {
+      const g = await MTFVuelos.guardar(S, evaluate(S), bytes, name); save();   // save(): la hoja recuerda cuál vuelo es
+      rec.innerHTML = `${g.nuevo ? 'Vuelo guardado' : 'Vuelo actualizado'} en Mis vuelos de prueba.${g.sinResp >= 5 ? ` Tiene ${g.sinResp} vuelos sin respaldo.` : ''} <button class="h-mis" type="button">Ver mis vuelos</button>`;
+      rec.querySelector('button').onclick = MTFVuelos.abrir;
+    } catch (e) { rec.innerHTML = `<b>El vuelo no quedó en Mis vuelos de prueba</b>: ${e && e.name === 'QuotaExceededError' ? 'este equipo no tiene espacio. Descargue o comparta el PDF, libere espacio y genérelo otra vez' : 'este navegador no dejó guardarlo. Descargue o comparta el PDF'}.`; }
   } catch (e) { out.textContent = 'Error generando el PDF: ' + (e.message || e); }
 }
 /* ---------- bienvenida ---------- */
 function hola(preguntar) {
   const h = S.h, usada = !preguntar && (h.aircraft || h.purpose || h.hours || S.moments.length || Object.values(S.m).some(x => x !== '-') || Object.values(S.v).some(x => x !== ''));
   const v = VIEWS.find(x => x[0] === ultima) || VIEWS[0];
-  MTFHola.open({ purp: PURP, ac: AC, preguntar,
+  MTFHola.open({ mis: MTFVuelos.abrir, purp: PURP, ac: AC, preguntar,
     hoja: usada ? { txt: [h.aircraft || 'Sin aeronave', h.date, h.ptype].filter(Boolean).join(' · '), vista: v[1], avance: avance(), alertas: E.warn.length } : null,
     seguir: () => openView(usada ? v[0] : 'hdr'),
     empezar: d => {
@@ -907,6 +954,8 @@ function hola(preguntar) {
       save(); openView('hdr');
     } });
 }
+MTFVuelos.iniciar({ entrega, vista: vistaPrevia });
+document.getElementById('bMis').addEventListener('click', MTFVuelos.abrir);
 let ultima = 'hdr'; try { ultima = localStorage.getItem(KEY + '-vista') || 'hdr'; } catch (e) {}
 render();
 if (!MTFHola.vista()) hola();
